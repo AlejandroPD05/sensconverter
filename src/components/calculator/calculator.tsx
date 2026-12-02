@@ -246,7 +246,7 @@ export function Calculator({ canSave, initial }: CalculatorProps) {
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-md)]"
+      className="plate overflow-hidden"
       aria-labelledby="calculator-title"
       data-testid="calculator"
     >
@@ -516,7 +516,7 @@ export function Calculator({ canSave, initial }: CalculatorProps) {
                       {item.name}
                     </span>
                     {item.id === "cm360" ? (
-                      <span className="badge text-[0.65rem] before:hidden">
+                      <span className="badge">
                         base
                       </span>
                     ) : null}
@@ -768,7 +768,7 @@ function CmScale({ value }: { value: number | null }) {
       {percent !== null ? (
         <span
           className="cm-scale__marker"
-          style={{ left: `${percent}%` }}
+          style={{ "--pos": `${percent}%` } as CSSProperties}
           aria-hidden="true"
         />
       ) : null}

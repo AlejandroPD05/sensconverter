@@ -160,7 +160,7 @@ export function GlobalConverter({
   return (
     <section
       className={cn(
-        "rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-md)]",
+        "plate",
         isCompact ? "p-4 sm:p-5" : "p-4 sm:p-6",
       )}
       aria-labelledby={isCompact ? "global-compact-title" : "global-title"}

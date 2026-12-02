@@ -1,168 +1,98 @@
 ---
 name: SensConverter
-description: Herramienta web clara y limpia para convertir sensibilidad entre juegos.
-colors:
-  bg: "#ffffff"
-  bg-subtle: "#fafafa"
-  surface: "#ffffff"
-  surface-muted: "#f4f4f5"
-  fg: "#09090b"
-  fg-soft: "#27272a"
-  muted: "#52525b"
-  faint: "#71717a"
-  accent: "#4f46e5"
-  accent-hover: "#4338ca"
-  accent-soft: "#eef2ff"
-  accent-line: "#c7d2fe"
-  accent-fg: "#3730a3"
-  success: "#15803d"
-  warning: "#b45309"
-  danger: "#dc2626"
-  line: "#e4e4e7"
-  line-strong: "#d4d4d8"
-  success-line: "#bbf7d0"
-  warning-line: "#fde68a"
-  danger-line: "#fecaca"
-  hero-bg: "#07070c"
-  hero-fg: "#f4f4f5"
-  hero-muted: "#a1a1aa"
-  hero-accent: "#a5b4fc"
-  hero-accent-soft: "#c7d2fe"
+description: Conversor de sensibilidad con voz de ficha técnica.
+theme: Terrazzo (Hallmark, deal 3/3) · genre modern-minimal · posture restrained
+colorways:
+  black (por defecto):
+    paper: "oklch(14% 0.005 60)"
+    paper-2: "oklch(18.5% 0.006 60)"
+    paper-3: "oklch(26% 0.007 60)"
+    plate: "oklch(17% 0.005 60)"
+    ink: "oklch(96% 0.01 80)"
+    muted: "oklch(74% 0.012 80)"
+    rule: "oklch(33% 0.008 70)"
+    accent: "oklch(68% 0.14 40)"
+  off-white (claro):
+    paper: "oklch(96% 0.009 82)"
+    paper-2: "oklch(92% 0.012 82)"
+    paper-3: "oklch(87.5% 0.014 80)"
+    plate: "oklch(99.5% 0.003 82)"
+    ink: "oklch(16% 0.006 60)"
+    muted: "oklch(46% 0.01 60)"
+    rule: "oklch(81% 0.012 80)"
+    accent: "oklch(53% 0.15 38)"
 typography:
-  sans: Geist
-  mono: Geist Mono
-radii:
-  sm: 6px
-  md: 8px
-  lg: 12px
-  xl: 16px
-  pill: 999px
+  display: Syne 700
+  body: Onest 400/500
+  figures: JetBrains Mono 500
+radii: 0
 ---
 
-# Design System: SensConverter
+# Design: SensConverter
 
-## Overview
+El sistema bloqueado. Cualquier rediseño o página nueva lo lee primero y las
+páginas lo comparten. Se cambia a propósito: este archivo es la regla.
 
-Herramienta SaaS moderna en dos planos: una cabecera de página oscura (casi
-negro con aurora índigo y un visor de mira) y, encima, la aplicación clara con
-fondo blanco, grises zinc, un único acento índigo y tarjetas de borde fino. La
-calculadora sube por encima del hero oscuro y sigue siendo la protagonista.
+## Sistema
 
-`src/app/globals.css` es la implementación. Este archivo describe las reglas.
-Sustituye al sistema anterior "hoja de retransmisión" (papel hueso y amarillo
-de señal) y al "Liquid Glass" oscuro original; ninguno de los dos se debe
-reintroducir.
+- Género: modern-minimal. Forma de la home: Stat-Led con hero Counter.
+- Tema: Terrazzo. Papel y tinta, un único óxido, reglas de 2 px y esquinas a 0.
+  Se lee como una ficha técnica: el juego, la constante, la medida.
+- Ejes: light/geometric-sans/warm · postura: restrained.
+- Sustituye al sistema índigo (aurora, cristal, pastillas). No reintroducir el
+  índigo de Tailwind, degradados, desenfoques ni la "hoja de retransmisión".
 
-## Temas
+## Tokens
 
-- Oscuro por defecto (`<html data-theme="dark">`); el claro es el `:root`
-  original. El botón sol/luna de la cabecera alterna y guarda la elección en
-  `localStorage` (`sensconverter.theme.v1`); un script en `<head>` la aplica
-  antes del primer pintado para que no parpadee.
-- En oscuro el índigo de acción pasa a `#818cf8` con texto `--on-accent`
-  oscuro, porque el blanco sobre ese tono no llega a 4.5:1.
-- Todos los colores de estado, bordes, cabecera, barra inferior y
-  scrollbar son tokens: no uses literales en componentes.
-- El hero se funde con el fondo en oscuro; en claro corta en seco contra el
-  blanco a propósito.
+`src/app/tokens.css` (generado por Hallmark) es la fuente de los valores del
+tema y de las escalas de espacio, texto, duraciones y curvas.
+`src/app/globals.css` los traduce a los nombres del proyecto (`--bg`, `--fg`,
+`--accent`, `--line`…) y define el colorway negro en `[data-theme="dark"]`.
+Ningún componente usa colores sueltos: siempre `var(--…)`.
 
-## Favicon
+- Negro por defecto; el claro es el off-white. El selector de la cabecera los
+  alterna (`sensconverter.theme.v1`).
+- El óxido (`--accent`) solo marca: el foco, la marca del dial, la cifra
+  destacada, el subrayado al pasar el ratón y la selección. Nunca un botón.
+- `.band` invierte los tokens: tinta con papel en claro, hueso con tinta en
+  negro. Una banda por página como máximo (en la home, la biblioteca).
 
-- `src/app/icon.svg` (mira blanca sobre índigo) y `apple-icon.png` de 180 px
-  generado desde el SVG.
+## Superficies
 
-## Hero oscuro
+- `.plate`: la única superficie que proyecta. Borde de 2 px de `--fg` y
+  sombra dura `14px 14px 0 var(--color-paper-3)`, sin desenfoque. La usan la
+  calculadora y la referencia global.
+- Dentro de una plate no hay otra caja con borde: el resultado
+  (`.result-surface`) es un paso de color (`--accent-soft`).
+- Tablas (`.data-table`): regla de 2 px arriba, filas separadas por 1 px,
+  constantes en mono, la fila bajo el ratón en `--accent-soft`.
 
-- `.hero-dark` es el único plano oscuro: home (con el visor) y `PageHero` en
-  biblioteca, global y metodología. Redefine `--fg`, `--muted` y `--faint`
-  para que el texto de dentro herede los tonos claros.
-- Aurora: dos degradados radiales índigo/violeta que derivan despacio. Solo se
-  animan mientras el visor de la home está en pantalla; en las páginas
-  interiores quedan quietos.
-- Retícula de 56 px enmascarada alrededor del visor: es el campo de tiro del
-  visor, no un fondo de página. No se usa fuera del hero.
-- Visor (`HeroScope`): dial con marcas, retícula que se desplaza hacia el
-  puntero y conversiones reales del motor que rotan cada 3,6 s. Se oculta en
-  móviles para que la calculadora quede cerca.
-- La última línea del titular va en `--hero-accent`; nada de texto con degradado.
+## Controles
 
-## Motion
+- Primario: relleno de tinta (`--fg`) con texto de papel, cuadrado, 48 px.
+- Secundario: contorno interior de 2 px del color del texto, mismo alto.
+- Ghost y enlaces: tinta con subrayado fino que pasa a óxido.
+- Inputs: cuadrados, 48 px, borde de 1 px de tinta y foco con anillo óxido.
+- Segmentados y pares de la mira: celdas cuadradas juntas; la activa en
+  tinta con texto de papel.
+- Badges: texto del estado con borde de 1 px del mismo color, sin punto.
+- Desactivado: cambia relleno, tinta y cursor, nunca solo la opacidad.
 
-- Momento principal: entrada del visor (escala, giro y desenfoque) y las cifras
-  que ruedan al cambiar de ejemplo; el dial gira 45° por conversión.
-- Continuidad: el resultado de la calculadora rueda dígito a dígito
-  (`RollingNumber`, con el valor real en texto accesible), los selectores
-  segmentados deslizan su indicador y las páginas cambian con
-  `<ViewTransition default="page">` (salida 160 ms, entrada 380 ms) con la
-  cabecera y la navegación inferior ancladas.
-- El contenido del hero se aleja con `animation-timeline: view()` mientras la
-  calculadora sube; sin soporte, no pasa nada.
-- Curva `--ease` (cubic-bezier(0.16, 1, 0.3, 1)); sin rebotes.
-- `prefers-reduced-motion`: sin bucles, sin desplazamientos, sin rotación del
-  visor; las páginas solo funden y los números cambian sin rodar.
+## Tipografía
 
-## Colors
+- Syne 700 en titulares (`h1` a `h3`, `.hero-title`, `.display`), tracking
+  -0.025em, frases cortas en caja de oración.
+- Onest para todo el texto y las etiquetas, en caja normal y sin tracking.
+- JetBrains Mono solo para cifras y medidas (sensibilidades, cm/360, yaw).
+- Nada en mayúsculas forzadas, nada de etiquetas encima de los titulares.
 
-- **Acento índigo (`--accent`)**: acciones primarias, foco, selección y el
-  resultado principal (sobre `--accent-soft`). Es el único color de marca.
-- **Neutros**: `--fg` para texto principal, `--muted` para texto secundario,
-  `--faint` para pistas y metadatos. `--faint` (#71717a) es el gris más claro
-  permitido para texto: cumple 4.5:1 sobre blanco.
-- **Estados**: verde, ámbar y rojo solo para verificación, avisos y errores, en
-  versión suave (fondo `*-soft` + borde claro + texto del color). Nunca como
-  decoración.
-- El estado nunca depende solo del color: los badges llevan texto y los errores
-  un icono y mensaje.
+## Movimiento
 
-## Typography
+- Carácter: quieto. Las cifras ruedan al cambiar, el dial gira 45° al elegir
+  un ejemplo y las páginas funden. Nada rota ni se repite solo.
+- Solo `transform` y `opacity`; con `prefers-reduced-motion` todo termina al
+  instante.
 
-- Geist para todo el texto de interfaz; Geist Mono solo para números (resultados,
-  métricas, constantes, fórmulas), con `tabular-nums`.
-- Titulares en `font-semibold` con tracking negativo (`.display`). Nada de
-  mayúsculas forzadas ni etiquetas mono en versalitas.
-- Etiquetas (`.label`, `.field-label`): 0.75–0.8rem, peso 500, en caso normal.
+## Exports
 
-## Layout
-
-- Contenedor de 1200 px (`.site-container`). Escritorio: navegación superior.
-  Móvil: cabecera compacta + navegación inferior (`.mobile-nav`).
-- La home empieza con un hero breve y la calculadora justo debajo; los datos del
-  registro solo se muestran en el hero a partir de `lg`.
-
-## Elevation & Shapes
-
-- Tarjetas: borde `--line` 1 px + `--shadow-sm`; la calculadora y el acceso usan
-  `--shadow-md` y `rounded-2xl`.
-- Radios: 6 px (código, chips pequeños), 8 px (botones, inputs), 12 px
-  (tarjetas), 16 px (paneles principales), pill (badges, eyebrow).
-- Sin degradados de color fuera del hero oscuro. El desenfoque solo se usa en
-  la cabecera fija, la navegación inferior, la entrada del visor y la
-  transición de página.
-
-## Components
-
-- **Botones**: `.btn-primary` (índigo), `.btn-secondary` (blanco con borde),
-  `.btn-ghost`, `.btn-danger`. Una sola acción primaria por bloque.
-- **Badges**: pill con punto de color; las capacidades de juego van sin punto
-  (`before:hidden`) para no confundirse con un estado.
-- **Selectores segmentados**: pista `--surface-muted` con la opción activa en
-  blanco y sombra (`DPI de destino`, filtros de la biblioteca).
-- **Métodos de conversión**: tarjetas seleccionables; la activa con borde
-  índigo y fondo `--accent-soft`; las no disponibles atenuadas con su motivo.
-- **Resultado**: `.result-surface` (índigo suave) con el número en Geist Mono y
-  la escala cm/360 (`.cm-scale`) debajo.
-- **Inputs**: borde `--line-strong`, foco con borde índigo y anillo de 3 px.
-
-## Do's and Don'ts
-
-Do:
-- Mantener foco visible, labels, anuncios `aria-live` de resultados y
-  `prefers-reduced-motion`.
-- Usar los tokens de `globals.css` (`var(--…)`), no colores sueltos.
-
-Don't:
-- Añadir un segundo color de marca o usar el índigo como relleno decorativo.
-- Volver a mayúsculas mono, esquinas a 0 px o al amarillo de señal.
-- Usar cristal, glow o sombras grandes.
-- Poner etiquetas o «eyebrows» encima de los titulares: el titular habla solo.
-- Repetir una misma animación de entrada en cada sección.
+`src/app/tokens.css` en este proyecto. Bloques DTCG o shadcn bajo petición.

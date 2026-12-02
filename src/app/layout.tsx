@@ -1,20 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import { ViewTransition } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { JetBrains_Mono, Onest, Syne } from "next/font/google";
 import "./globals.css";
 import { SiteHeader, MobileNav } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { brand, siteUrl } from "@/lib/brand";
 import { DEFAULT_THEME, themeBootScript } from "@/lib/theme";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Terrazzo: Syne para los titulares, Onest para el texto y JetBrains Mono
+// solo para cifras y medidas. next/font las sirve desde el propio dominio.
+const syne = Syne({
+  variable: "--font-syne",
   subsets: ["latin"],
+  weight: ["700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["latin"],
+  weight: ["400", "500"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["500"],
 });
 
 export const metadata: Metadata = {
@@ -50,7 +60,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0f",
+  themeColor: "#110f0d",
   colorScheme: "dark light",
 };
 
@@ -63,7 +73,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       data-theme={DEFAULT_THEME}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${syne.variable} ${onest.variable} ${jetbrainsMono.variable} antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
