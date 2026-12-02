@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/backend/client";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -14,13 +14,7 @@ export function SignOutButton() {
   async function signOut() {
     setLoading(true);
     setError(null);
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Supabase no está configurado.");
-      setLoading(false);
-      return;
-    }
-    const { error: authError } = await supabase.auth.signOut();
+    const { error: authError } = await authClient.signOut();
     setLoading(false);
     if (authError) {
       setError("No se pudo cerrar la sesión. Inténtalo de nuevo.");

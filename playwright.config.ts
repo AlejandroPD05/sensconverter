@@ -1,13 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { existsSync } from "node:fs";
 
-// Las pruebas autenticadas leen TEST_USER_* y las claves públicas de .env.local.
+// Las pruebas autenticadas leen TEST_USER_* y las URLs de Neon de .env.local.
 // En CI las variables llegan por el entorno y el archivo no existe.
 if (existsSync(".env.local")) {
   process.loadEnvFile(".env.local");
 }
 
-// Se ejecuta contra un segundo servidor sin credenciales de Supabase.
+// Se ejecuta contra un segundo servidor sin backend (sin Neon configurado).
 const NO_BACKEND_SPEC = /sin-supabase\.spec\.ts$/;
 
 export default defineConfig({
@@ -32,7 +32,7 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      // Mismo código sin credenciales de Supabase: valores no válidos para que
+      // Mismo código sin backend: valores no válidos para que
       // Next no rellene las variables desde .env.local.
       command: "npm run dev -- --port 3101",
       url: "http://127.0.0.1:3101",
@@ -40,8 +40,9 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         NEXT_DIST_DIR: ".next-e2e-sin-supabase",
-        NEXT_PUBLIC_SUPABASE_URL: "sin-configurar",
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: "sin-configurar",
+        NEON_AUTH_BASE_URL: "sin-configurar",
+        NEON_DATA_API_URL: "sin-configurar",
+        NEON_AUTH_COOKIE_SECRET: "sin-configurar",
       },
     },
   ],

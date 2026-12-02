@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cm360For } from "@/lib/conversion/engine";
 import { getGame } from "@/lib/games/registry";
 import { isConvertible } from "@/lib/games/types";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getServerBackend, signOutOnServer } from "@/lib/backend/server";
+import { isBackendConfigured } from "@/lib/backend/config";
 import type { ActionResult, SensitivityProfileRow } from "@/lib/db/types";
 import {
   accountSettingsSchema,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/validation";
 
 const NOT_CONFIGURED =
-  "Supabase no está configurado en este entorno. Añade NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY y reinicia el servidor. La calculadora anónima sigue funcionando.";
+  "Las cuentas no están configuradas en este entorno. Añade NEON_AUTH_BASE_URL, NEON_DATA_API_URL y NEON_AUTH_COOKIE_SECRET y reinicia el servidor. La calculadora anónima sigue funcionando.";
 const NOT_AUTHENTICATED =
   "Necesitas iniciar sesión para guardar. La calculadora sigue disponible sin cuenta.";
 
@@ -24,11 +24,11 @@ function dbError(): ActionResult {
   return {
     ok: false,
     message:
-      "No se pudo completar la operación en la base de datos. Revisa la configuración de Supabase y vuelve a intentarlo.",
+      "No se pudo completar la operación en la base de datos. Inténtalo de nuevo en unos segundos.",
   };
 }
 
-// The database caps each account at 200 profiles (migration 0004).
+// The database caps each account at 200 profiles (neon/migrations/0001_init.sql).
 function insertError(error: { code?: string }): ActionResult {
   if (error.code === "P0001") {
     return {
@@ -57,15 +57,11 @@ export async function saveCalculatorProfile(raw: unknown): Promise<ActionResult>
     };
   }
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
   const cm360 = cm360For(
     parsed.data.dpi,
@@ -73,7 +69,7 @@ export async function saveCalculatorProfile(raw: unknown): Promise<ActionResult>
     game.yaw,
   );
 
-  const { error } = await supabase.from("sensitivity_profiles").insert({
+  const { error } = await db.from("sensitivity_profiles").insert({
     user_id: user.id,
     name: parsed.data.name,
     game_id: game.id,
@@ -102,17 +98,13 @@ export async function updateSensitivityProfile(raw: unknown): Promise<ActionResu
     };
   }
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { data: existing, error: readError } = await supabase
+  const { data: existing, error: readError } = await db
     .from("sensitivity_profiles")
     .select(
       "id, user_id, name, game_id, dpi, sensitivity, fov, method, cm360, notes, is_favorite, is_preferred, created_at, updated_at",
@@ -144,7 +136,7 @@ export async function updateSensitivityProfile(raw: unknown): Promise<ActionResu
   if (parsed.data.notes !== undefined) update.notes = parsed.data.notes || null;
   if (parsed.data.isFavorite !== undefined) update.is_favorite = parsed.data.isFavorite;
 
-  const { error } = await supabase
+  const { error } = await db
     .from("sensitivity_profiles")
     .update(update)
     .eq("id", parsed.data.id)
@@ -172,17 +164,13 @@ export async function setPreferredSensitivityProfile(
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, message: "Perfil no válido." };
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { data: existing, error: readError } = await supabase
+  const { data: existing, error: readError } = await db
     .from("sensitivity_profiles")
     .select(
       "id, user_id, game_id, is_preferred",
@@ -199,7 +187,7 @@ export async function setPreferredSensitivityProfile(
     return { ok: true, message: "Ese perfil ya es el preferido del juego." };
   }
 
-  const { error: clearError } = await supabase
+  const { error: clearError } = await db
     .from("sensitivity_profiles")
     .update({ is_preferred: false })
     .eq("user_id", user.id)
@@ -208,7 +196,7 @@ export async function setPreferredSensitivityProfile(
 
   if (clearError) return dbError();
 
-  const { error } = await supabase
+  const { error } = await db
     .from("sensitivity_profiles")
     .update({ is_preferred: true, updated_at: new Date().toISOString() })
     .eq("id", parsedId.data)
@@ -224,17 +212,13 @@ export async function deleteSensitivityProfile(id: string): Promise<ActionResult
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, message: "Perfil no válido." };
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { error } = await supabase
+  const { error } = await db
     .from("sensitivity_profiles")
     .delete()
     .eq("id", parsedId.data)
@@ -250,17 +234,13 @@ export async function duplicateSensitivityProfile(id: string): Promise<ActionRes
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, message: "Perfil no válido." };
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { data: existing, error: readError } = await supabase
+  const { data: existing, error: readError } = await db
     .from("sensitivity_profiles")
     .select(
       "id, user_id, name, game_id, dpi, sensitivity, fov, method, cm360, notes, is_favorite, is_preferred, created_at, updated_at",
@@ -274,7 +254,7 @@ export async function duplicateSensitivityProfile(id: string): Promise<ActionRes
   }
 
   const baseName = `${existing.name} (copia)`;
-  const { error } = await supabase.from("sensitivity_profiles").insert({
+  const { error } = await db.from("sensitivity_profiles").insert({
     user_id: user.id,
     name: baseName.slice(0, 80),
     game_id: existing.game_id,
@@ -303,17 +283,13 @@ export async function saveGlobalPreference(raw: unknown): Promise<ActionResult> 
     };
   }
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { error } = await supabase.from("profiles").upsert(
+  const { error } = await db.from("profiles").upsert(
     {
       id: user.id,
       global_cm360: parsed.data.cm360,
@@ -339,17 +315,13 @@ export async function updateAccountSettings(raw: unknown): Promise<ActionResult>
     };
   }
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db, user } = backend;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
-
-  const { error } = await supabase.from("profiles").upsert(
+  const { error } = await db.from("profiles").upsert(
     {
       id: user.id,
       display_name: parsed.data.displayName || null,
@@ -372,30 +344,26 @@ export async function deleteOwnAccount(confirmation: unknown): Promise<ActionRes
     return { ok: false, message: "Escribe ELIMINAR para confirmar el borrado." };
   }
 
-  if (!isSupabaseConfigured) return { ok: false, message: NOT_CONFIGURED };
+  if (!isBackendConfigured) return { ok: false, message: NOT_CONFIGURED };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, message: NOT_CONFIGURED };
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: NOT_AUTHENTICATED };
+  const backend = await getServerBackend();
+  if (!backend) return { ok: false, message: NOT_AUTHENTICATED };
+  const { db } = backend;
 
   // La función solo borra auth.uid(); no recibe ningún id del cliente.
-  const { error } = await supabase.rpc("delete_own_account");
+  const { error } = await db.rpc("delete_own_account");
   if (error) {
     if (error.code === "PGRST202") {
       return {
         ok: false,
         message:
-          "El borrado de cuenta no está instalado en la base de datos: aplica la migración 0003_delete_own_account.sql.",
+          "El borrado de cuenta no está instalado en la base de datos: aplica neon/migrations/0001_init.sql.",
       };
     }
     return dbError();
   }
 
-  await supabase.auth.signOut();
+  await signOutOnServer();
   revalidatePath("/", "layout");
   return { ok: true, message: "Cuenta eliminada." };
 }

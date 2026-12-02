@@ -5,46 +5,36 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/backend/client";
 
 type Mode = "login" | "register" | "forgot";
 
+// Códigos de error de Better Auth (Neon Auth) traducidos para la interfaz.
 const messages: Record<string, string> = {
-  "invalid login credentials": "Correo o contraseña incorrectos.",
-  "email not confirmed":
+  INVALID_EMAIL_OR_PASSWORD: "Correo o contraseña incorrectos.",
+  EMAIL_NOT_VERIFIED:
     "Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.",
-  "user already registered":
+  USER_ALREADY_EXISTS: "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
     "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
-  "password should be at least 6 characters":
-    "La contraseña debe tener al menos 6 caracteres.",
-  "signup requires a valid password": "Introduce una contraseña válida.",
-  "email rate limit exceeded":
-    "Se han enviado demasiados correos. Espera unos minutos y vuelve a intentarlo.",
-  "over_email_send_rate_limit":
-    "Se han enviado demasiados correos. Espera unos minutos y vuelve a intentarlo.",
-  "for security purposes, you can only request this after 60 seconds.":
-    "Por seguridad, espera un minuto antes de volver a solicitar el correo.",
-  "error sending confirmation email":
-    "El correo de confirmación no se pudo enviar. El envío de correo del proyecto no está configurado; avisa al administrador.",
-  "error sending recovery email":
-    "El correo de recuperación no se pudo enviar. El envío de correo del proyecto no está configurado; avisa al administrador.",
-  "signups not allowed for this instance":
-    "El registro está desactivado en este proyecto. No se pueden crear cuentas nuevas.",
-  "user not found": "No existe ninguna cuenta con ese correo.",
+  PASSWORD_TOO_SHORT: "La contraseña debe tener al menos 8 caracteres.",
+  PASSWORD_TOO_LONG: "La contraseña es demasiado larga.",
+  INVALID_EMAIL: "Introduce un correo electrónico válido.",
+  USER_NOT_FOUND: "No existe ninguna cuenta con ese correo.",
+  TOO_MANY_REQUESTS:
+    "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
 };
 
-function translate(message: string): string {
-  const normalized = message.trim().toLowerCase();
-  const known = messages[normalized];
-  if (known) return known;
-
-  // Supabase devuelve el dominio rechazado dentro del mensaje.
-  if (normalized.startsWith("email address") && normalized.endsWith("is invalid")) {
-    return "Esa dirección de correo no es válida para este proyecto. Usa un dominio real; Supabase rechaza dominios de ejemplo como example.com.";
+function translate(error: { code?: string; message?: string; status?: number }): string {
+  if (error.code && messages[error.code]) return messages[error.code];
+  if (error.status === 429) return messages.TOO_MANY_REQUESTS;
+  if (error.status === 503) {
+    return "Las cuentas no están configuradas en este entorno. La calculadora sigue funcionando sin cuenta.";
   }
-
-  return message;
+  return error.message || "No se pudo completar la operación. Inténtalo de nuevo.";
 }
+
+const MIN_PASSWORD = 8;
 
 export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
   const router = useRouter();
@@ -61,21 +51,13 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
     setError(null);
     setSuccess(null);
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError(
-        "Supabase no está configurado en este entorno. Revisa .env.local y reinicia el servidor.",
-      );
-      return;
-    }
-
     if (!email.trim() || !email.includes("@")) {
       setError("Introduce un correo electrónico válido.");
       return;
     }
 
-    if (mode !== "forgot" && password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres.");
+    if (mode !== "forgot" && password.length < MIN_PASSWORD) {
+      setError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
       return;
     }
 
@@ -87,12 +69,12 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
     setLoading(true);
     try {
       if (mode === "login") {
-        const { error: authError } = await supabase.auth.signInWithPassword({
+        const { error: authError } = await authClient.signIn.email({
           email: email.trim(),
           password,
         });
         if (authError) {
-          setError(translate(authError.message));
+          setError(translate(authError));
           return;
         }
         router.push(next);
@@ -101,34 +83,27 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       }
 
       if (mode === "register") {
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-        const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+        const trimmed = email.trim();
+        const { error: authError } = await authClient.signUp.email({
+          email: trimmed,
           password,
-          options: { emailRedirectTo: redirectTo },
+          name: trimmed.split("@")[0] ?? trimmed,
         });
         if (authError) {
-          setError(translate(authError.message));
+          setError(translate(authError));
           return;
         }
-        if (data.session) {
-          router.push(next);
-          router.refresh();
-          return;
-        }
-        setSuccess(
-          "Cuenta creada. Revisa tu correo para confirmarla y después inicia sesión.",
-        );
+        router.push(next);
+        router.refresh();
         return;
       }
 
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`;
-      const { error: authError } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        { redirectTo },
-      );
+      const { error: authError } = await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
       if (authError) {
-        setError(translate(authError.message));
+        setError(translate(authError));
         return;
       }
       setSuccess(
@@ -179,11 +154,11 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
               type={showPassword ? "text" : "password"}
               autoComplete={mode === "register" ? "new-password" : "current-password"}
               required
-              minLength={6}
+              minLength={MIN_PASSWORD}
               className="field-input font-sans text-sm"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               aria-invalid={error ? true : undefined}
             />
             <button
@@ -212,7 +187,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string }) {
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             required
-            minLength={6}
+            minLength={MIN_PASSWORD}
             className="field-input font-sans text-sm"
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}

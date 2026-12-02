@@ -5,7 +5,7 @@ import { GlobalConverter } from "@/components/global/global-converter";
 import { HeroScope } from "@/components/home/hero-scope";
 import { games } from "@/lib/games/registry";
 import { getProfile } from "@/lib/db/profiles";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/backend/server";
 import { brand } from "@/lib/brand";
 import { formatMeasure } from "@/lib/format";
 

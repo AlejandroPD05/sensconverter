@@ -6,7 +6,8 @@ const isDev = process.env.NODE_ENV === "development";
  * Content Security Policy without nonces, so pages stay statically rendered.
  * Next inlines its bootstrap scripts and the UI sets CSS variables through
  * `style`, hence 'unsafe-inline'; everything else is limited to this origin
- * and the Supabase project (auth and data over HTTPS/WSS).
+ * (auth goes through the same-origin /api/auth proxy; the Data API is only
+ * called from the server).
  */
 const csp = [
   "default-src 'self'",
@@ -14,7 +15,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -35,7 +36,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Las E2E sin Supabase levantan un segundo `next dev` con otra carpeta de
+  // Las E2E sin backend levantan un segundo `next dev` con otra carpeta de
   // salida para no chocar con el servidor principal.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   allowedDevOrigins: ["127.0.0.1"],

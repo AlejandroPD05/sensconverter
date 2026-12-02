@@ -54,7 +54,7 @@ export function AuthShell({
                 className="mt-0.5 size-4 shrink-0 text-[var(--accent)]"
                 aria-hidden="true"
               />
-              Autenticación gestionada por Supabase. Nunca almacenamos tu
+              Autenticación gestionada por Neon Auth. Nunca almacenamos tu
               contraseña.
             </div>
           </div>

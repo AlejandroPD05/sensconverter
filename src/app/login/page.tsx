@@ -5,8 +5,8 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthErrorNotice } from "@/components/auth/auth-error-notice";
 import { AuthForm } from "@/components/auth/auth-form";
 import { SetupNotice } from "@/components/auth/setup-notice";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/backend/server";
+import { isBackendConfigured } from "@/lib/backend/config";
 import { safeNext } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
@@ -40,7 +40,7 @@ export default async function LoginPage({
       }
     >
       <AuthErrorNotice code={error} />
-      {isSupabaseConfigured ? <AuthForm mode="login" next={next} /> : <SetupNotice />}
+      {isBackendConfigured ? <AuthForm mode="login" next={next} /> : <SetupNotice />}
     </AuthShell>
   );
 }

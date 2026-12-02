@@ -14,14 +14,10 @@ test.describe("cabeceras de seguridad", () => {
     }
   });
 
-  test("el callback de acceso no redirige fuera del sitio", async ({ request }) => {
-    const response = await request.get("/auth/callback?next=//evil.example&code=x", {
-      maxRedirects: 0,
-    });
-    expect(response.status()).toBe(307);
-    const location = new URL(response.headers().location);
-    expect(["localhost", "127.0.0.1"]).toContain(location.hostname);
-    expect(location.pathname).toBe("/login");
+  test("un enlace de contraseña caducado no muestra el formulario", async ({ page }) => {
+    await page.goto("/reset-password?token=x&error=INVALID_TOKEN");
+    await expect(page.getByRole("alert")).toContainText(/no es válido o ha caducado/i);
+    await expect(page.getByLabel("Nueva contraseña")).toHaveCount(0);
   });
 });
 

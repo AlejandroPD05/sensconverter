@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Este archivo corre contra el servidor de Playwright arrancado sin
-// credenciales de Supabase (proyecto "sin-supabase", puerto 3101).
-test.describe("sin credenciales de Supabase", () => {
+// backend configurado (proyecto "sin-supabase", puerto 3101).
+test.describe("sin backend configurado", () => {
   test("la calculadora pública convierte y recalcula", async ({ page }) => {
     await page.goto("/");
     const calculator = page.getByTestId("calculator");
@@ -22,10 +22,15 @@ test.describe("sin credenciales de Supabase", () => {
     await expect(page.getByText(/Guardado localmente en este navegador/i)).toBeVisible();
   });
 
-  test("la cuenta explica que falta configurar Supabase", async ({ page }) => {
+  test("la cuenta explica que faltan las cuentas por configurar", async ({ page }) => {
     await page.goto("/account");
     await expect(
-      page.getByText(/El registro es opcional y requiere configurar Supabase/i),
+      page.getByText(/El registro es opcional y requiere configurar las cuentas/i),
     ).toBeVisible();
+  });
+
+  test("el proxy de auth responde 503 sin backend", async ({ request }) => {
+    const response = await request.get("/api/auth/get-session");
+    expect(response.status()).toBe(503);
   });
 });

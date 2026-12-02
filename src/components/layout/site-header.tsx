@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import {
   Calculator,
   BookOpen,
@@ -13,7 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { brand, donation } from "@/lib/brand";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/backend/client";
 import { cn } from "@/lib/cn";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -64,30 +63,9 @@ export function Brand({ compact = false }: { compact?: boolean }) {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [email, setEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
-    let active = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!active) return;
-      setEmail(data.user?.email ?? null);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setEmail(session?.user?.email ?? null);
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+  // useSession se actualiza solo al iniciar o cerrar sesión.
+  const { data: session } = authClient.useSession();
+  const email = session?.user?.email ?? null;
 
   return (
     <header className="site-header" style={{ viewTransitionName: "site-header" }}>

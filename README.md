@@ -1,6 +1,6 @@
 # SensConverter
 
-Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referencia física. La calculadora funciona al 100 % sin cuenta y sin Supabase. Las cuentas son opcionales y solo añaden guardado y sincronización.
+Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referencia física. La calculadora funciona al 100 % sin cuenta y sin backend. Las cuentas son opcionales y solo añaden guardado y sincronización.
 
 **En producción:** https://sensicore-zeta.vercel.app
 
@@ -13,7 +13,7 @@ Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referen
 - Herramienta global de cm/360 con equivalencias por juego.
 - Biblioteca de juegos con búsqueda, filtros y estado de verificación real.
 - Calculadora anónima sin login, sin base de datos y sin resultados inventados.
-- Cuentas opcionales con Supabase Auth: registro, acceso, recuperación de contraseña, sesión persistente y cierre de sesión.
+- Cuentas opcionales con Neon Auth (Managed Better Auth): registro, acceso, recuperación de contraseña, sesión persistente, cierre de sesión y borrado de la propia cuenta.
 - Perfiles guardados en Postgres: crear, editar, renombrar, duplicar, borrar, favoritos y un perfil preferido por juego.
 - Preferencia global (cm/360 y DPI) guardada por usuario.
 - RLS activado: cada usuario solo puede leer y modificar sus propios registros.
@@ -23,7 +23,7 @@ Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referen
 
 - Next.js 16.4 (App Router, Turbopack) + React 19.3
 - TypeScript estricto + Tailwind CSS 4 con tokens CSS propios
-- Supabase Auth + Postgres (`@supabase/ssr`)
+- Neon: Lakebase Postgres con RLS, Neon Auth (`@neon/auth`) y Data API (`@neon/postgrest-js`)
 - Zod para validación en servidor
 - Vitest para unitarias y Playwright para E2E
 - npm
@@ -32,7 +32,7 @@ Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referen
 
 - Node.js 20.9 o superior (recomendado 22 LTS).
 - npm 10 o superior.
-- Para las cuentas: un proyecto de Supabase. Sin él, la calculadora sigue funcionando.
+- Para las cuentas: un proyecto de Neon con Auth y Data API. Sin él, la calculadora sigue funcionando.
 
 ## Puesta en marcha
 
@@ -56,7 +56,7 @@ La calculadora y la biblioteca funcionan sin crear `.env.local`. Las páginas de
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest, 46 pruebas unitarias |
 | `npm run test:watch` | Vitest en modo watch |
-| `npm run test:e2e` | Playwright: escritorio, móvil y un servidor sin Supabase |
+| `npm run test:e2e` | Playwright: escritorio, móvil y un servidor sin backend |
 
 Una sola prueba unitaria:
 
@@ -74,69 +74,47 @@ npx playwright test tests/e2e/calculator.spec.ts --project=chromium
 
 El servidor de Playwright arranca en el puerto `3100` para no chocar con el desarrollo normal.
 
-## Configurar Supabase (opcional)
+## Configurar Neon (opcional)
 
-1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Copia `.env.example` a `.env.local` y rellena los valores de **Project Settings → API**:
+1. Crea un proyecto en [neon.com](https://neon.com) (región AWS) y activa **Auth** y **Data API** (Data API con Neon Auth como proveedor).
+2. Aplica `neon/migrations/0001_init.sql` desde el SQL Editor de Neon: tablas, índices, triggers, RLS, grants, el límite de 200 perfiles y `delete_own_account()`.
+3. Copia `.env.example` a `.env.local` y rellena:
 
    ```powershell
    Copy-Item .env.example .env.local
    ```
 
    ```dotenv
-   NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
+   NEON_AUTH_BASE_URL=https://ep-xxx.neonauth.c-x.region.aws.neon.tech/neondb/auth
+   NEON_DATA_API_URL=https://ep-xxx.apirest.c-x.region.aws.neon.tech/neondb/rest/v1
+   NEON_AUTH_COOKIE_SECRET=una-cadena-aleatoria-de-32-o-mas-caracteres
    ```
 
-3. Aplica las migraciones en orden desde el SQL Editor de Supabase (o con la CLI):
+   El secreto firma las cookies de sesión: genéralo con `openssl rand -base64 32` y usa uno distinto por entorno.
+4. Reinicia `npm run dev`.
 
-   - `supabase/migrations/0001_init.sql`: tablas, índices, triggers, RLS y grants.
-   - `supabase/migrations/0002_preferred_profile.sql`: perfil preferido por juego. Es idempotente; una instalación nueva ya incluye la columna en `0001`.
-   - `supabase/migrations/0003_delete_own_account.sql`: función `delete_own_account()` (security definer) para que cada usuario borre su propia cuenta sin exponer la service-role key. Sin ella, el botón «Eliminar mi cuenta» avisa de que falta la migración.
+Cómo encaja:
 
-4. En **Authentication → URL Configuration**:
-
-   - Site URL: `http://localhost:3000` en desarrollo; tu dominio en producción.
-   - Redirect URLs: `http://localhost:3000/auth/callback` y `https://tu-dominio/auth/callback`.
-
-5. Reinicia `npm run dev`.
-
-Notas importantes:
-
-- Usa solo la **anon key**. Nunca añadas la service-role key al cliente ni a este repositorio.
-- `NEXT_PUBLIC_*` se incrusta en el bundle en tiempo de build. Debes compilar con las variables presentes, también en Docker/CI.
-- Si la confirmación de correo está activa en Supabase, el registro pide confirmar el email antes de iniciar sesión. Si está desactivada, la sesión se crea inmediatamente.
-- No hay borrado de cuenta implementado. El borrado seguro requiere una operación de servidor con privilegios; se deja fuera a propósito para no exponer una service-role key.
+- El navegador solo habla con `/api/auth/[...path]`, el proxy de Neon Auth en el propio dominio. Ninguna URL ni secreto de Neon llega al cliente y la CSP sigue en `connect-src 'self'`.
+- Las server actions piden el JWT de la sesión (`auth.token()`) y consultan la Data API con él. RLS usa `auth.uid()` (pg_session_jwt); el id de usuario nunca viene del cliente.
+- Las variables no son `NEXT_PUBLIC_*`: se leen en el servidor en tiempo de ejecución.
+- `localhost` está permitido por defecto como dominio de confianza de Neon Auth. Cada dominio de despliegue hay que añadirlo en Auth → Domains.
+- Neon Auth no admite triggers sobre su tabla de usuarios: la fila de `profiles` se crea al primer guardado (upsert).
+- Mínimo de 8 caracteres en la contraseña (lo impone Better Auth). La verificación de correo al registrarse está desactivada: la sesión se crea al momento.
 
 ### Correo en producción
 
-Los enlaces de confirmación y de recuperación pasan por `/auth/callback`, que canjea el código PKCE y crea la sesión. Para que funcionen fuera de `localhost`:
-
-- Añade el origen exacto del despliegue a **Redirect URLs**, incluido el esquema y sin barra final: `https://tu-dominio/auth/callback`. Si falta, Supabase redirige al Site URL y la app acaba en `/login?error=auth_callback`.
-- Configura **Custom SMTP** en Authentication → Emails. El servicio compartido de Supabase impone un límite muy bajo (unos pocos correos por hora) y suele caer en spam; no sirve para producción.
-- No cambies las plantillas por enlaces con tokens propios: deben seguir usando `{{ .ConfirmationURL }}` y el enlace de recuperación estándar.
-- Supabase rechaza dominios de ejemplo (`example.com`, `test.com`…) al enviar correo. Para probar el flujo hace falta un buzón real.
-- Un enlace de recuperación solo funciona en el mismo navegador que lo solicitó, porque el verificador PKCE vive en una cookie. Es el comportamiento correcto: si se abre en otro dispositivo, la app muestra el aviso de enlace caducado y ofrece pedir otro.
+La recuperación de contraseña envía un enlace que vuelve a `/reset-password?token=…`. El correo compartido de Neon sirve para probar, pero los enlaces en producción requieren **SMTP propio** (Auth → Email en Neon). Un enlace caducado o usado vuelve con `?error=INVALID_TOKEN` y la página ofrece pedir otro.
 
 ## Pruebas E2E autenticadas
 
-Las pruebas de cuenta y de aislamiento RLS se omiten si faltan variables. Playwright carga `.env.local` si existe, así que puedes dejar allí `TEST_USER_EMAIL` y `TEST_USER_PASSWORD` junto a las claves públicas y ejecutar:
+Las pruebas de cuenta y de aislamiento RLS se omiten si faltan variables. Playwright carga `.env.local`, así que basta con dejar allí `TEST_USER_EMAIL` y `TEST_USER_PASSWORD` (un usuario de Neon Auth) junto a `NEON_DATA_API_URL`:
 
 ```powershell
 npm run test:e2e
 ```
 
-También puedes pasarlas por entorno:
-
-```powershell
-$env:TEST_USER_EMAIL="tu-usuario-de-prueba@example.com"
-$env:TEST_USER_PASSWORD="tu-contraseña"
-$env:NEXT_PUBLIC_SUPABASE_URL="https://tu-proyecto.supabase.co"
-$env:NEXT_PUBLIC_SUPABASE_ANON_KEY="tu-anon-key"
-npm run test:e2e
-```
-
-Crea el usuario de prueba en Supabase y aplica las migraciones antes. Las pruebas autenticadas crean, editan y eliminan un perfil real; no uses una cuenta con datos que quieras conservar. Cuando hay usuario de prueba, Playwright usa un solo worker para que escritorio y móvil no compitan por el mismo perfil.
+Las pruebas autenticadas crean, editan y eliminan un perfil real; no uses una cuenta con datos que quieras conservar. Con usuario de prueba, Playwright usa un solo worker para que escritorio y móvil no compitan por el mismo perfil.
 
 ## Fórmulas y criterio
 
@@ -184,20 +162,20 @@ Las fuentes de cada constante están enlazadas en `/methodology`. Una actualizac
 
 ```text
 src/
-  app/                 Rutas, server actions, callback de auth
+  app/                 Rutas, server actions, proxy /api/auth
   components/          Calculadora, biblioteca, cuenta, perfiles, UI
   lib/
     conversion/        Motor puro + pruebas unitarias
     games/             Registro data-driven de juegos
-    supabase/          Clientes SSR/browser y configuración
+    backend/           Neon Auth (servidor y navegador), Data API y configuración
     db/                Consultas y tipos de la base de datos
   app/globals.css      Tokens, superficies y componentes del sistema visual
 DESIGN.md              Sistema visual normativo (tokens, reglas, componentes)
-supabase/migrations/   Esquema, RLS, triggers e índices
+neon/migrations/       Esquema, RLS, triggers e índices
 tests/e2e/             Flujos anónimos, de cuenta y de aislamiento
 ```
 
-El motor de conversión (`src/lib/conversion`) no importa React, Supabase ni componentes. La UI no tiene condicionales por juego: lee capacidades y estado del registro.
+El motor de conversión (`src/lib/conversion`) no importa React, el backend ni componentes. La UI no tiene condicionales por juego: lee capacidades y estado del registro.
 
 ## Despliegue
 
@@ -205,9 +183,9 @@ El motor de conversión (`src/lib/conversion`) no importa React, Supabase ni com
 
 Desplegado en **https://sensicore-zeta.vercel.app** (proyecto `sensicore`). Configuración aplicada:
 
-- `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` definidas en Production y Preview. No se sube `.env.local`: `.vercelignore` lo excluye.
-- Site URL de Supabase: el dominio de producción. Redirect URLs: el callback de producción, el patrón de previews, `localhost:3000` y `127.0.0.1:3100` (Playwright).
-- Migraciones aplicadas en el proyecto Supabase real.
+- `NEON_AUTH_BASE_URL`, `NEON_DATA_API_URL` y `NEON_AUTH_COOKIE_SECRET` en Production y Preview (con un secreto propio por entorno). No se sube `.env.local`: `.vercelignore` lo excluye.
+- El dominio de producción está dado de alta como dominio de confianza en Neon Auth; los previews necesitan el suyo.
+- Migración aplicada en el proyecto Neon real (`sensconverter`).
 
 Para volver a desplegar desde este directorio:
 
@@ -215,7 +193,7 @@ Para volver a desplegar desde este directorio:
 npx vercel deploy --prod
 ```
 
-Si cambias el dominio o creas otro proyecto, actualiza el Site URL y las Redirect URLs de Supabase o los enlaces de correo acabarán en `/login?error=auth_callback`.
+Si cambias el dominio, añádelo como dominio de confianza en Neon Auth o el inicio de sesión responderá `invalid domain`.
 
 ### Node / VPS
 
@@ -225,7 +203,7 @@ npm run build
 npm start
 ```
 
-Sirve el proceso detrás de HTTPS (por ejemplo, con un reverse proxy) y define las variables públicas antes del build. No uses `next dev` en producción.
+Sirve el proceso detrás de HTTPS (por ejemplo, con un reverse proxy) y define las variables de Neon en el entorno del proceso. No uses `next dev` en producción.
 
 ## Limitaciones conocidas
 
@@ -236,8 +214,9 @@ Sirve el proceso detrás de HTTPS (por ejemplo, con un reverse proxy) y define l
 - El slider de cada juego puede redondear o limitar el valor calculado. Ajusta el valor exacto en el juego si no coincide.
 - Sin cuenta, la preferencia global se guarda en `localStorage` (`sensicore.global.v1`) y se dice explícitamente. No es almacenamiento en la nube ni se presenta como tal.
 - El estado de la calculadora no se persiste entre visitas.
-- El borrado de cuenta requiere aplicar `0003_delete_own_account.sql`. No hay cambio de email desde la app; la recuperación de contraseña sí está disponible.
-- Las pruebas autenticadas y el aislamiento RLS requieren un proyecto Supabase configurado y un usuario de prueba. Con un solo usuario, el aislamiento se prueba desde su lado: solo lee filas propias y escribir a nombre de otro id devuelve la violación de política 42501.
+- No hay cambio de email desde la app; la recuperación de contraseña y el borrado de cuenta sí están disponibles.
+- Las cuentas creadas en Supabase no se migraron: Neon Auth no acepta sus hashes de contraseña, así que hay que registrarse de nuevo.
+- Las pruebas autenticadas y el aislamiento RLS requieren Neon configurado y un usuario de prueba. Con un solo usuario, el aislamiento se prueba desde su lado: solo lee filas propias y escribir a nombre de otro id devuelve la violación de política 42501.
 - La verificación de constantes es una revisión documental, no una medición física continua.
 
 ## Estado de verificación
@@ -248,6 +227,6 @@ Comprobado en este repositorio:
 - `npm run typecheck`: sin errores.
 - `npm test`: 46 pruebas superadas.
 - `npm run build`: build de producción correcto.
-- `npm run test:e2e`: 49 superadas. Incluye cuenta, RLS entre usuarios, Chromium de escritorio, Pixel 7 y la app sin credenciales de Supabase.
+- `npm run test:e2e`: 50 superadas. Incluye cuenta, RLS entre usuarios, Chromium de escritorio, Pixel 7 y la app sin backend.
 
-Las pruebas autenticadas se omiten si no hay proyecto Supabase o usuario de prueba; las omitidas no cuentan como aprobadas.
+Las pruebas autenticadas se omiten si no hay Neon configurado o usuario de prueba; las omitidas no cuentan como aprobadas.

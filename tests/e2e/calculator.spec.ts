@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { NeonPostgrestClient } from "@neon/postgrest-js";
 
 test.describe("calculadora anónima", () => {
   test("convierte CS2 a VALORANT sin cuenta", async ({ page }) => {
@@ -172,36 +172,26 @@ test.describe("cuenta y persistencia", () => {
   });
 });
 
+const dataApiUrl = process.env.NEON_DATA_API_URL;
+
 test.describe("aislamiento de datos", () => {
-  test.skip(
-    !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    "Necesita las variables públicas de Supabase para comprobar el acceso anónimo a la API.",
-  );
+  test.skip(!dataApiUrl, "Necesita NEON_DATA_API_URL para comprobar el acceso anónimo a la API.");
 
-  test("la API anónima no puede leer perfiles", async ({ request }) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-    const response = await request.get(
-      `${url}/rest/v1/sensitivity_profiles?select=id`,
-      {
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-        },
-      },
-    );
+  test("la Data API sin sesión no puede leer perfiles", async ({ request }) => {
+    const response = await request.get(`${dataApiUrl}/sensitivity_profiles?select=id`);
+    expect(response.status()).toBeGreaterThanOrEqual(400);
+  });
 
+  test("la Data API sin sesión no puede ejecutar el borrado de cuenta", async ({ request }) => {
+    const response = await request.post(`${dataApiUrl}/rpc/delete_own_account`, { data: {} });
     expect(response.status()).toBeGreaterThanOrEqual(400);
   });
 });
 
 test.describe("aislamiento entre usuarios (RLS)", () => {
   test.skip(
-    !email ||
-      !password ||
-      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    "Necesita Supabase y TEST_USER_EMAIL / TEST_USER_PASSWORD.",
+    !email || !password || !dataApiUrl,
+    "Necesita Neon (NEON_DATA_API_URL) y TEST_USER_EMAIL / TEST_USER_PASSWORD.",
   );
 
   // Con un solo usuario de prueba se comprueban las políticas desde su lado:
@@ -210,22 +200,28 @@ test.describe("aislamiento entre usuarios (RLS)", () => {
   const otherUserId = "00000000-0000-4000-8000-000000000001";
   const RLS_VIOLATION = "42501";
 
-  async function signedInClient() {
-    const client = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
-    const { data, error } = await client.auth.signInWithPassword({
-      email: email!,
-      password: password!,
+  // Inicia sesión por el proxy de la app y pide el JWT de Neon Auth que la
+  // Data API usa para auth.uid().
+  async function signedInClient(request: APIRequestContext) {
+    const signIn = await request.post("/api/auth/sign-in/email", {
+      data: { email: email!, password: password! },
     });
-    expect(error).toBeNull();
-    return { client, userId: data.user!.id };
+    expect(signIn.ok()).toBe(true);
+    const session = await (await request.get("/api/auth/get-session")).json();
+    const userId = session?.user?.id as string;
+    expect(userId).toBeTruthy();
+    const tokenResponse = await request.get("/api/auth/token");
+    expect(tokenResponse.ok()).toBe(true);
+    const { token } = (await tokenResponse.json()) as { token: string };
+    const client = new NeonPostgrestClient({
+      dataApiUrl: dataApiUrl!,
+      options: { global: { fetch, headers: { Authorization: `Bearer ${token}` } } },
+    });
+    return { client, userId };
   }
 
-  test("solo lee sus propios perfiles", async () => {
-    const { client, userId } = await signedInClient();
+  test("solo lee sus propios perfiles", async ({ request }) => {
+    const { client, userId } = await signedInClient(request);
     const { data, error } = await client.from("sensitivity_profiles").select("user_id");
     expect(error).toBeNull();
     for (const row of data ?? []) expect(row.user_id).toBe(userId);
@@ -236,11 +232,10 @@ test.describe("aislamiento entre usuarios (RLS)", () => {
       .neq("user_id", userId);
     expect(others.error).toBeNull();
     expect(others.data).toEqual([]);
-    await client.auth.signOut();
   });
 
-  test("no puede crear perfiles ni preferencias a nombre de otro usuario", async () => {
-    const { client } = await signedInClient();
+  test("no puede crear perfiles ni preferencias a nombre de otro usuario", async ({ request }) => {
+    const { client } = await signedInClient(request);
 
     const profile = await client.from("sensitivity_profiles").insert({
       user_id: otherUserId,
@@ -256,11 +251,10 @@ test.describe("aislamiento entre usuarios (RLS)", () => {
       .from("profiles")
       .insert({ id: otherUserId, display_name: "Intrusión RLS" });
     expect(preferences.error?.code).toBe(RLS_VIOLATION);
-    await client.auth.signOut();
   });
 
-  test("no puede traspasar un perfil propio a otro usuario", async () => {
-    const { client, userId } = await signedInClient();
+  test("no puede traspasar un perfil propio a otro usuario", async ({ request }) => {
+    const { client, userId } = await signedInClient(request);
     const created = await client
       .from("sensitivity_profiles")
       .insert({
@@ -284,21 +278,6 @@ test.describe("aislamiento entre usuarios (RLS)", () => {
       expect(moved.error?.code).toBe(RLS_VIOLATION);
     } finally {
       await client.from("sensitivity_profiles").delete().eq("id", id);
-      await client.auth.signOut();
     }
-  });
-
-  test("la clave anónima no puede ejecutar el borrado de cuenta", async () => {
-    const anon = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { persistSession: false } },
-    );
-    const { error } = await anon.rpc("delete_own_account");
-    test.skip(
-      error?.code === "PGRST202",
-      "La migración 0003_delete_own_account.sql no está aplicada en este proyecto.",
-    );
-    expect(error).not.toBeNull();
   });
 });

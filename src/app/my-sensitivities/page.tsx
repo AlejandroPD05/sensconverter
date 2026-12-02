@@ -6,20 +6,20 @@ import { SavedProfiles, type SavedProfileView } from "@/components/profile/saved
 import { SetupNotice } from "@/components/auth/setup-notice";
 import { getSensitivityProfiles } from "@/lib/db/profiles";
 import { getGame } from "@/lib/games/registry";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/backend/server";
+import { isBackendConfigured } from "@/lib/backend/config";
 
 export const metadata: Metadata = { title: "Mis sensibilidades" };
 
 export default async function MySensitivitiesPage() {
-  if (!isSupabaseConfigured) {
+  if (!isBackendConfigured) {
     return (
       <div className="site-container max-w-3xl pt-8 sm:pt-10">
         <h1 className="display mt-2 text-[clamp(2rem,4.5vw,3rem)]">
           Mis sensibilidades
         </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          El guardado en la nube necesita Supabase configurado. La calculadora
+          El guardado en la nube necesita las cuentas configuradas. La calculadora
           sigue funcionando sin cuenta.
         </p>
         <div className="mt-6">

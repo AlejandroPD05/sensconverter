@@ -2,17 +2,17 @@
 
 ## Estado del repo
 
-- Implementado: calculadora anónima, motor de conversión, biblioteca, herramienta global, auth opcional con Supabase, perfiles guardados, migraciones y pruebas.
-- `SensConverter.md` sigue siendo la fuente de verdad funcional. `README.md` documenta instalación, Supabase, despliegue, juegos soportados y límites conocidos.
+- Implementado: calculadora anónima, motor de conversión, biblioteca, herramienta global, auth opcional con Neon Auth, perfiles guardados, migraciones y pruebas.
+- `SensConverter.md` sigue siendo la fuente de verdad funcional, salvo el backend: la spec pide Supabase y el proyecto migró a Neon (rama `feat/neon-migration`, diciembre de 2026). `README.md` documenta instalación, Neon, despliegue, juegos soportados y límites conocidos.
 - El `AGENTS.md` de la raíz del workspace describe otro proyecto (`atlas`); al trabajar aquí, prevalece este archivo.
 - Repositorio Git en `main`, desplegado en Vercel (`https://sensicore-zeta.vercel.app`). Comprueba `git log` antes de dar nada por publicado.
-- `.env.local` (ignorado por Git) tiene el proyecto Supabase real y un usuario de prueba. `npm run test:e2e` lo carga y ejecuta también las pruebas autenticadas y de RLS. Sin ese archivo o sin `TEST_USER_*`, esas pruebas se omiten y las omitidas no cuentan como aprobadas.
-- La secret key de Supabase no se guarda en el repo ni en `.env.local`; solo se usa la clave pública.
+- `.env.local` (ignorado por Git) tiene el proyecto Neon real (`sensconverter`, `long-bird-67809513`, Frankfurt), el secreto de cookies y un usuario de prueba de Neon Auth. `npm run test:e2e` lo carga y ejecuta también las pruebas autenticadas y de RLS. Sin ese archivo o sin `TEST_USER_*`, esas pruebas se omiten y las omitidas no cuentan como aprobadas.
+- No hay claves de base de datos en la app: el navegador solo habla con el proxy `/api/auth` y el servidor consulta la Data API con el JWT del usuario. `NEON_AUTH_COOKIE_SECRET` es distinto por entorno y no se sube al repo.
 
 ## Stack real
 
 - Next.js 16.4.3 (App Router, Turbopack) + React 19.3 + TypeScript estricto + Tailwind CSS 4.
-- Supabase Auth + Postgres con RLS (`@supabase/ssr`), Zod para validación.
+- Neon: Lakebase Postgres con RLS (`auth.uid()` de pg_session_jwt), Neon Auth / Managed Better Auth (`@neon/auth`) y Data API (`@neon/postgrest-js`) en `src/lib/backend`. Zod para validación. Esquema en `neon/migrations/0001_init.sql`.
 - Vitest (unitarias) y Playwright (E2E: Chromium de escritorio y Pixel 7).
 - npm como gestor de paquetes. Entorno Windows/PowerShell.
 - Tema negro por defecto con selector en la cabecera (colorway negro en `[data-theme="dark"]` de `globals.css`, claro off-white en `:root`); el servidor de desarrollo a veces no recarga cambios de CSS: si un estilo nuevo no aparece, comprueba con `npm run build` antes de depurar.
@@ -20,7 +20,7 @@
 
 ## Reglas que un agente suele romper
 
-- El calculador debe funcionar al 100% sin cuenta y sin credenciales de Supabase. Nunca bloquearlo con login ni con un modal.
+- El calculador debe funcionar al 100% sin cuenta y sin backend configurado. Nunca bloquearlo con login ni con un modal.
 - No inventar yaw constants, fórmulas ni compatibilidades. Si no está verificado, la conversión se marca como no soportada/experimental.
 - No simular auth ni guardado: nada de "guardado en la nube" sobre `localStorage`. Sin backend configurado, se dice explícitamente.
 - Motor de conversión aislado de UI, auth y base de datos (`lib/conversion`, `lib/games`).
@@ -48,7 +48,7 @@ npm run dev          # http://localhost:3000
 npm run lint
 npm run typecheck
 npm test             # Vitest: 46 pruebas
-npm run test:e2e     # Playwright: 49 pruebas (escritorio, móvil y sin Supabase)
+npm run test:e2e     # Playwright: 50 pruebas (escritorio, móvil y sin backend)
 npm run build        # incluye TypeScript; no hace falta tsc aparte
 npm start            # sirve el build de producción
 ```
@@ -62,11 +62,12 @@ npx playwright test tests/e2e/calculator.spec.ts --project=chromium
 ```
 
 - `next.config.ts` incluye `allowedDevOrigins: ["127.0.0.1"]`. Sin eso, Playwright carga la página desde `127.0.0.1` pero Next bloquea los recursos de desarrollo y la app no hidrata; los inputs parecen ignorar los cambios.
-- `NEXT_PUBLIC_SUPABASE_*` se incrusta en build. Si faltan al compilar, las páginas de cuenta quedan estáticas con el aviso de configuración.
-- Las pruebas autenticadas necesitan Supabase migrado y `TEST_USER_EMAIL` / `TEST_USER_PASSWORD`; `playwright.config.ts` carga `.env.local` y usa un solo worker cuando hay usuario de prueba.
-- `test:e2e` arranca dos servidores: el normal en 3100 y otro en 3101 sin credenciales de Supabase (`NEXT_DIST_DIR=.next-e2e-sin-supabase`, variables con valor no válido para que Next no las lea de `.env.local`). Tras ejecutarlo, `next-env.d.ts` puede apuntar a esa carpeta; el siguiente `npm run dev` lo regenera. Las rutas de esa carpeta ya están en `tsconfig.json`.
-- La migración 0003 ya está aplicada en el proyecto real; la prueba de `delete_own_account` solo se omite contra un proyecto sin ella.
-- `SECURITY.md` recoge la revisión de seguridad. Las cabeceras (CSP, anti-iframe…) viven en `next.config.ts`; si añades un origen externo (analítica, imágenes, scripts), amplía la CSP o se bloqueará. La migración 0004 (search_path y límite de 200 perfiles) ya está aplicada en el proyecto real.
+- `NEON_AUTH_BASE_URL`, `NEON_DATA_API_URL` y `NEON_AUTH_COOKIE_SECRET` se leen en el servidor en tiempo de ejecución; sin ellas, las páginas de cuenta muestran el aviso de configuración y `/api/auth` responde 503. `getCurrentUser()` lee `cookies()` fuera del try a propósito: si no, Next prerenderiza las páginas de cuenta como "sin sesión".
+- Neon Auth no admite triggers sobre `neon_auth."user"`: la fila de `profiles` se crea por upsert al primer guardado. Contraseña mínima de 8 caracteres (Better Auth).
+- Las pruebas autenticadas necesitan Neon migrado, `NEON_DATA_API_URL` y `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` (usuario de Neon Auth); `playwright.config.ts` carga `.env.local` y usa un solo worker cuando hay usuario de prueba.
+- `test:e2e` arranca dos servidores: el normal en 3100 y otro en 3101 sin backend (`NEXT_DIST_DIR=.next-e2e-sin-supabase`, variables con valor no válido para que Next no las lea de `.env.local`). Tras ejecutarlo, `next-env.d.ts` puede apuntar a esa carpeta; el siguiente `npm run dev` lo regenera. Las rutas de esa carpeta ya están en `tsconfig.json`.
+- `SECURITY.md` recoge la revisión de seguridad. Las cabeceras (CSP, anti-iframe…) viven en `next.config.ts`; si añades un origen externo (analítica, imágenes, scripts), amplía la CSP o se bloqueará. El navegador no habla con Neon directamente, así que `connect-src` es solo `'self'`.
+- En este equipo, `next dev` se detiene la primera vez que arranca para avisar de una vulnerabilidad de Next 16.4.3; al relanzarlo sigue. Si `test:e2e` falla con "webServer was not able to start", arranca antes los servidores de 3100 y 3101 y Playwright los reutiliza.
 - Las clases de componente de `globals.css` viven en `@layer components` para que las utilidades de Tailwind (`md:hidden`, `min-w-0`, `pr-14`…) puedan sobrescribirlas. No las devuelvas al CSS sin capa.
 - Playwright inyecta `caret-color: transparent` al hacer capturas. Si la captura ocurre antes de hidratar, React avisa de un `style` distinto; es un artefacto del test, no de la app.
 

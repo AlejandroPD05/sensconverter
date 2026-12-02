@@ -1,11 +1,11 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getServerBackend } from "@/lib/backend/server";
 import type { ProfileRow, SensitivityProfileRow } from "./types";
 
 export async function getProfile(userId: string): Promise<ProfileRow | null> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
+  const backend = await getServerBackend();
+  if (!backend) return null;
 
-  const { data, error } = await supabase
+  const { data, error } = await backend.db
     .from("profiles")
     .select("id, display_name, default_dpi, global_cm360, created_at, updated_at")
     .eq("id", userId)
@@ -18,10 +18,10 @@ export async function getProfile(userId: string): Promise<ProfileRow | null> {
 export async function getSensitivityProfiles(
   userId: string,
 ): Promise<SensitivityProfileRow[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
+  const backend = await getServerBackend();
+  if (!backend) return [];
 
-  const { data, error } = await supabase
+  const { data, error } = await backend.db
     .from("sensitivity_profiles")
     .select(
       "id, user_id, name, game_id, dpi, sensitivity, fov, method, cm360, notes, is_favorite, is_preferred, created_at, updated_at",

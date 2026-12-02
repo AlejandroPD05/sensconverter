@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deleteOwnAccount } from "@/app/actions";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/backend/client";
 
 const CONFIRMATION = "ELIMINAR";
 
@@ -30,7 +30,7 @@ export function DeleteAccountForm() {
       return;
     }
     // El servidor ya cerró la sesión; esto limpia también el estado del navegador.
-    await getSupabaseBrowserClient()?.auth.signOut();
+    await authClient.signOut().catch(() => undefined);
     router.push("/?cuenta=eliminada");
     router.refresh();
   }

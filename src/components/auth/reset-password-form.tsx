@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/backend/client";
 
-export function ResetPasswordForm() {
+const MIN_PASSWORD = 8;
+
+export function ResetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,8 +19,8 @@ export function ResetPasswordForm() {
     event.preventDefault();
     setError(null);
 
-    if (password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres.");
+    if (password.length < MIN_PASSWORD) {
+      setError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
       return;
     }
     if (password !== confirm) {
@@ -26,26 +28,26 @@ export function ResetPasswordForm() {
       return;
     }
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Supabase no está configurado en este entorno.");
-      return;
-    }
-
     setLoading(true);
-    const { error: authError } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-
-    if (authError) {
-      setError(
-        authError.message === "Auth session missing!"
-          ? "El enlace ha caducado o no es válido. Solicita uno nuevo."
-          : authError.message,
-      );
-      return;
+    try {
+      const { error: authError } = await authClient.resetPassword({
+        newPassword: password,
+        token,
+      });
+      if (authError) {
+        setError(
+          authError.code === "INVALID_TOKEN"
+            ? "El enlace ha caducado o no es válido. Solicita uno nuevo."
+            : authError.message || "No se pudo guardar la contraseña. Inténtalo de nuevo.",
+        );
+        return;
+      }
+      setSuccess(true);
+    } catch {
+      setError("No se pudo conectar con el servicio de autenticación. Inténtalo de nuevo.");
+    } finally {
+      setLoading(false);
     }
-
-    setSuccess(true);
   }
 
   if (success) {
@@ -56,11 +58,11 @@ export function ResetPasswordForm() {
           Contraseña actualizada
         </p>
         <p className="mt-2 text-[0.8125rem] leading-relaxed text-[var(--fg-soft)]">
-          Ya puedes usar tu nueva contraseña. Tu sesión actual sigue activa.
+          Ya puedes iniciar sesión con tu nueva contraseña.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/account" className="btn btn-primary btn-sm">
-            Ir a mi cuenta
+          <Link href="/login" className="btn btn-primary btn-sm">
+            Iniciar sesión
           </Link>
           <Link href="/" className="btn btn-secondary btn-sm">
             Calculadora
@@ -81,11 +83,11 @@ export function ResetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD}
           className="field-input font-sans text-sm"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 8 caracteres"
         />
       </div>
       <div>
@@ -97,7 +99,7 @@ export function ResetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD}
           className="field-input font-sans text-sm"
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 import { SetupNotice } from "@/components/auth/setup-notice";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isBackendConfigured } from "@/lib/backend/config";
 
 export const metadata: Metadata = { title: "Recuperar contraseña" };
 
@@ -20,7 +20,7 @@ export default function ForgotPasswordPage() {
         </p>
       }
     >
-      {isSupabaseConfigured ? <AuthForm mode="forgot" next="/account" /> : <SetupNotice />}
+      {isBackendConfigured ? <AuthForm mode="forgot" next="/account" /> : <SetupNotice />}
     </AuthShell>
   );
 }

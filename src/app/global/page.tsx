@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GlobalConverter } from "@/components/global/global-converter";
 import { getProfile } from "@/lib/db/profiles";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/backend/server";
 import { PageHero } from "@/components/layout/page-hero";
 
 export const metadata: Metadata = {

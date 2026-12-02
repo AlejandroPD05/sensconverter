@@ -10,8 +10,8 @@ import { getProfile, getSensitivityProfiles } from "@/lib/db/profiles";
 import type { SensitivityProfileRow } from "@/lib/db/types";
 import { getGame } from "@/lib/games/registry";
 import { formatMeasure, formatSensitivity } from "@/lib/format";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/backend/server";
+import { isBackendConfigured } from "@/lib/backend/config";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
 
@@ -52,12 +52,12 @@ function favoriteGames(profiles: SensitivityProfileRow[]) {
 }
 
 export default async function AccountPage() {
-  if (!isSupabaseConfigured) {
+  if (!isBackendConfigured) {
     return (
       <div className="site-container max-w-3xl pt-8 sm:pt-10">
         <h1 className="display mt-2 text-[clamp(2rem,4.5vw,3rem)]">Mi cuenta</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          El registro es opcional y requiere configurar Supabase.
+          El registro es opcional y requiere configurar las cuentas.
         </p>
         <div className="mt-6">
           <SetupNotice />
@@ -280,7 +280,7 @@ export default async function AccountPage() {
               <div className="flex items-baseline justify-between gap-3 border-b border-[var(--line)] py-2">
                 <dt className="text-xs text-[var(--faint)]">Cuenta creada</dt>
                 <dd className="mono text-xs">
-                  {dateFormat.format(new Date(user.created_at))}
+                  {user.created_at ? dateFormat.format(new Date(user.created_at)) : "—"}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-2">

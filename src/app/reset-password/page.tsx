@@ -3,14 +3,24 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { SetupNotice } from "@/components/auth/setup-notice";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isBackendConfigured } from "@/lib/backend/config";
 
 export const metadata: Metadata = { title: "Nueva contraseña" };
 
-export default async function ResetPasswordPage() {
-  const configured = isSupabaseConfigured;
-  const user = configured ? await getCurrentUser() : null;
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const configured = isBackendConfigured;
+  // El enlace del correo vuelve aquí con ?token= (o con ?error= si caducó).
+  const token = first(params.token)?.trim();
+  const validToken = token && !first(params.error) ? token : null;
 
   return (
     <AuthShell
@@ -26,8 +36,8 @@ export default async function ResetPasswordPage() {
     >
       {!configured ? (
         <SetupNotice />
-      ) : user ? (
-        <ResetPasswordForm />
+      ) : validToken ? (
+        <ResetPasswordForm token={validToken} />
       ) : (
         <div className="callout callout-warning" role="alert">
           <p className="text-sm font-semibold text-[var(--fg)]">
@@ -35,7 +45,7 @@ export default async function ResetPasswordPage() {
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-soft)]">
             Solicita un enlace nuevo desde la página de recuperación. Los
-            enlaces de Supabase caducan y solo pueden usarse una vez.
+            enlaces caducan y solo pueden usarse una vez.
           </p>
           <Link href="/forgot-password" className="btn btn-secondary btn-sm mt-3">
             Pedir otro enlace

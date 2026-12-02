@@ -22,13 +22,14 @@ export function SetupNotice() {
             y reinicia el servidor:
           </p>
           <pre className="mono mt-2 overflow-x-auto border border-[var(--line-strong)] bg-[var(--bg-subtle)] p-2.5 text-xs leading-relaxed text-[var(--fg-soft)] rounded-lg">
-{`NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key`}
+{`NEON_AUTH_BASE_URL=https://ep-….neonauth….neon.tech/neondb/auth
+NEON_DATA_API_URL=https://ep-….apirest….neon.tech/neondb/rest/v1
+NEON_AUTH_COOKIE_SECRET=una-cadena-aleatoria-de-32-o-mas-caracteres`}
           </pre>
           <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
             Después aplica la migración de{" "}
-            <code className="mono">supabase/migrations</code> y configura la URL
-            de redirección en Supabase. No se simula ningún inicio de sesión.
+            <code className="mono">neon/migrations</code> en un proyecto de Neon
+            con Auth y Data API activados. No se simula ningún inicio de sesión.
           </p>
           <Link href="/" className="btn btn-secondary btn-sm mt-3">
             Volver a la calculadora
