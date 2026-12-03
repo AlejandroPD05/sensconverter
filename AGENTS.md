@@ -11,7 +11,7 @@
 
 ## Stack real
 
-- Next.js 16.4.3 (App Router, Turbopack) + React 19.3 + TypeScript estricto + Tailwind CSS 4.
+- Next.js 16.4.6 (App Router, Turbopack) + React 19.3 + TypeScript estricto + Tailwind CSS 4.
 - Neon: Lakebase Postgres con RLS (`auth.uid()` de pg_session_jwt), Neon Auth / Managed Better Auth (`@neon/auth`) y Data API (`@neon/postgrest-js`) en `src/lib/backend`. Zod para validación. Esquema en `neon/migrations/0001_init.sql`.
 - Vitest (unitarias) y Playwright (E2E: Chromium de escritorio y Pixel 7).
 - npm como gestor de paquetes. Entorno Windows/PowerShell.
@@ -67,7 +67,6 @@ npx playwright test tests/e2e/calculator.spec.ts --project=chromium
 - Las pruebas autenticadas necesitan Neon migrado, `NEON_DATA_API_URL` y `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` (usuario de Neon Auth); `playwright.config.ts` carga `.env.local` y usa un solo worker cuando hay usuario de prueba.
 - `test:e2e` arranca dos servidores: el normal en 3100 y otro en 3101 sin backend (`NEXT_DIST_DIR=.next-e2e-sin-supabase`, variables con valor no válido para que Next no las lea de `.env.local`). Tras ejecutarlo, `next-env.d.ts` puede apuntar a esa carpeta; el siguiente `npm run dev` lo regenera. Las rutas de esa carpeta ya están en `tsconfig.json`.
 - `SECURITY.md` recoge la revisión de seguridad. Las cabeceras (CSP, anti-iframe…) viven en `next.config.ts`; si añades un origen externo (analítica, imágenes, scripts), amplía la CSP o se bloqueará. El navegador no habla con Neon directamente, así que `connect-src` es solo `'self'`.
-- En este equipo, `next dev` se detiene la primera vez que arranca para avisar de una vulnerabilidad de Next 16.4.3; al relanzarlo sigue. Si `test:e2e` falla con "webServer was not able to start", arranca antes los servidores de 3100 y 3101 y Playwright los reutiliza.
 - Las clases de componente de `globals.css` viven en `@layer components` para que las utilidades de Tailwind (`md:hidden`, `min-w-0`, `pr-14`…) puedan sobrescribirlas. No las devuelvas al CSS sin capa.
 - Playwright inyecta `caret-color: transparent` al hacer capturas. Si la captura ocurre antes de hidratar, React avisa de un `style` distinto; es un artefacto del test, no de la app.
 
