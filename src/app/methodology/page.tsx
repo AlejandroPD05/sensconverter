@@ -90,6 +90,16 @@ export default function MethodologyPage() {
             </span>{" "}
             por cada 360°. Las webs suelen redondearlo a 40.8 cm.
           </p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+            Precisión: el cálculo se hace en doble precisión (unas 15 cifras
+            significativas), así que el error numérico es de nanómetros. Las
+            constantes que son un ángulo exacto se guardan sin redondear (por
+            ejemplo, 0.0001 rad en Rainbow Six o 1/60° en Diabotical). La única
+            desviación real aparece al escribir el valor en el juego, porque cada
+            slider admite un número limitado de decimales: la calculadora la mide
+            y te la enseña en micras o milímetros por vuelta. Lo que no puede
+            garantizar es que el estudio no cambie su constante en un parche.
+          </p>
         </section>
 
         <aside
@@ -128,7 +138,7 @@ export default function MethodologyPage() {
             ))}
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-[var(--faint)]">
-            Última revisión del registro: 29/10/2026. Una actualización del juego
+            Última revisión del registro: 17/12/2026. Una actualización del juego
             puede invalidar una constante; verifica en el rango de práctica.
           </p>
         </aside>
@@ -317,7 +327,7 @@ export default function MethodologyPage() {
               {[...verified, ...experimental].map((game) => (
                 <tr key={game.id}>
                   <td className="font-semibold">{game.name}</td>
-                  <td className="mono text-[0.8125rem]">{game.yaw}</td>
+                  <td className="mono text-[0.8125rem]">{game.yaw ? Number(game.yaw.toPrecision(8)) : "—"}</td>
                   <td>
                     <span
                       className={

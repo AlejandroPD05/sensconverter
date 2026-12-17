@@ -16,7 +16,7 @@
 - Vitest (unitarias) y Playwright (E2E: Chromium de escritorio y Pixel 7).
 - npm como gestor de paquetes. Entorno Windows/PowerShell.
 - Tema negro por defecto con selector en la cabecera (colorway negro en `[data-theme="dark"]` de `globals.css`, claro off-white en `:root`); el servidor de desarrollo a veces no recarga cambios de CSS: si un estilo nuevo no aparece, comprueba con `npm run build` antes de depurar.
-- La estética es el tema Terrazzo de Hallmark: ficha técnica en papel y tinta, un único acento óxido, esquinas a 0, reglas de 2 px, Syne en titulares, Onest en el texto y JetBrains Mono solo para cifras. La calculadora y la referencia global van en `.plate` (borde de tinta y sombra dura sin desenfoque). Movimiento quieto: cifras que ruedan, el dial de la mira gira al elegir un ejemplo, fundido entre páginas; todo con versión `prefers-reduced-motion`. `DESIGN.md` es el documento normativo; `src/app/tokens.css` (valores del tema) y `src/app/globals.css` (nombres del proyecto) son la implementación. Las primeras líneas de `globals.css` son el sello de Hallmark y sus excepciones: no las borres. Son anti-referencia el sistema índigo anterior (aurora, cristal, pastillas), la "hoja de retransmisión" y el "Liquid Glass".
+- La estética es el sistema "Retícula" (rediseño desde cero, diciembre de 2026): fondo obsidiana, tinta fría y un único acento lima; Unbounded en titulares y en la cifra del resultado, Instrument Sans en el texto y Geist Mono para cifras. Movimiento con GSAP (`components/motion/reveal.tsx`), scroll suave con Lenis (`smooth-scroll.tsx`, sincronizado con ScrollTrigger; las listas con scroll propio llevan `data-lenis-prevent`) y un anillo de 360° en Three.js (`calculator/aim-ring.tsx`, carga diferida, render bajo demanda, sin giro con `prefers-reduced-motion`). `DESIGN.md` es el documento normativo y `src/app/globals.css` la implementación (ya no hay `tokens.css` ni `base.css`). Son anti-referencia el Terrazzo anterior, el índigo con aurora/cristal y la estética "gaming" con neones.
 
 ## Reglas que un agente suele romper
 
@@ -25,6 +25,8 @@
 - No simular auth ni guardado: nada de "guardado en la nube" sobre `localStorage`. Sin backend configurado, se dice explícitamente.
 - Motor de conversión aislado de UI, auth y base de datos (`lib/conversion`, `lib/games`).
 - Registro de juegos data-driven con capacidades declaradas; la UI no debe tener condicionales por juego.
+- Registro: `verified` = la constante sale del motor o la dan dos fuentes independientes; `experimental` = una sola fuente (la UI avisa); `pending` = no hay modelo lineal (PUBG exponencial, Battlefield con offset, Splitgate/Paladins con yaw que depende del FOV). Las constantes en radianes se escriben exactas (`0.0001 * RAD`), sin redondear. Cada juego necesita `engine` y `yawSource`.
+- La conversión devuelve `targetCm360Rounded` y `roundingErrorMm`: la UI siempre muestra cuánto se desvía el valor redondeado. No lo quites.
 - Fórmula base solo para modelos yaw: `cm360 = (360 × 2.54) / (DPI × sensitivity × yaw)`; inversa para obtener sensibilidad. Valida entradas y evita `NaN`/`Infinity`.
 - El FOV se guarda en las unidades de cada juego (`fov.scale`) y se convierte con `lib/conversion/fov.ts`; las miras solo existen si el juego declara `zoom` con fuente. Viewspeed está desactivado a propósito: no hay fórmula pública verificable.
 - RLS activado en tablas de usuario; nunca confiar en un user ID enviado por el cliente.
@@ -47,8 +49,8 @@ npm install
 npm run dev          # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test             # Vitest: 46 pruebas
-npm run test:e2e     # Playwright: 50 pruebas (escritorio, móvil y sin backend)
+npm test             # Vitest: 147 pruebas (incluye precision.test.ts: ida y vuelta sin perder una micra en cada juego)
+npm run test:e2e     # Playwright: 52 pruebas (escritorio, móvil y sin backend)
 npm run build        # incluye TypeScript; no hace falta tsc aparte
 npm start            # sirve el build de producción
 ```

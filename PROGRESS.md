@@ -1,6 +1,6 @@
 # PROGRESS — SensConverter
 
-Actualizado: 04/11/2026.
+Actualizado: 17/12/2026.
 
 ## Fases de la especificación
 
@@ -24,6 +24,8 @@ Actualizado: 04/11/2026.
 - [x] **Tema oscuro y favicon.** Oscuro por defecto con selector sol/luna persistente y sin parpadeo; colores fijos convertidos en tokens; favicon SVG con la mira de la marca y `apple-icon.png`; bordes unificados (referencia global con radio 16 px y sombra como la calculadora, métodos en 5 columnas en escritorio, hero fundido en oscuro).
 - [x] Migración `0004_hardening.sql` aplicada en el proyecto real (04/11/2026); las cuatro funciones de `public` tienen `search_path` vacío.
 - [x] Contraseña mínima de 8 caracteres: la impone Neon Auth (Better Auth) desde la migración.
+- [x] **Fase 14 — Más juegos y precisión.** Registro ampliado de 16 a 42 entradas: 24 verificadas, 13 experimentales y 5 pendientes con el motivo (PUBG exponencial, Battlefield con offset, Splitgate y Paladins con yaw ligado al FOV, Unreal Tournament). Fuentes: cvars del motor, presets de KovaaK's Sensitivity Matcher y el catálogo de Source2AllSensitivityConverter. R6 Siege, The Finals y Halo Infinite pasan a verificados porque ya hay varias fuentes que coinciden. Las constantes en radianes se guardan exactas. El motor devuelve el cm/360 real tras redondear y la desviación en mm (`roundingReport`); `precision.test.ts` comprueba valores exactos y la ida y vuelta sin perder una micra en cada juego.
+- [x] **Fase 15 — Rediseño "Retícula".** Interfaz rehecha desde cero: obsidiana + lima, Unbounded / Instrument Sans / Geist Mono, calculadora con resultado gigante, nota de precisión y ajustes avanzados plegados; anillo de 360° en Three.js; GSAP (`Reveal`) y Lenis. Se borraron `tokens.css`, `base.css` y el visor `hero-scope`. 147 unitarias, lint, build y 52/52 E2E (escritorio, móvil y sin backend).
 - [ ] SMTP propio en Neon Auth para que los enlaces de recuperación funcionen en producción (lo decide el propietario).
 
 ## Verificación real
@@ -53,6 +55,8 @@ El aviso de hidratación sobre `caret-color: transparent` no procede de la app: 
 - [x] Inicializar Git y hacer el primer commit.
 - [x] Desplegar en Vercel y configurar Site URL y Redirect URLs del proyecto Supabase real.
 - [ ] Añadir juegos pendientes solo cuando exista una constante documentada y contrastada.
+- [ ] Modelos no lineales (exponencial de PUBG, offset de Battlefield, yaw dependiente del FOV) si se quiere cubrir esos juegos: requieren ampliar el motor, no solo el registro.
+- [ ] Pasar a verificados los experimentales cuando aparezca una segunda fuente independiente.
 - [x] Relación de aspecto y miras con fuente (TF2, AWP de CS2).
 - [ ] Miras del resto de juegos: solo cuando haya un modelo de zoom público y contrastado (hoy no lo hay para VALORANT, Apex, Overwatch 2, CoD, R6, Destiny 2, Quake Champions ni Fortnite).
 - [x] Borrado de cuenta seguro implementado sin service-role key (función `security definer` que solo borra `auth.uid()`).

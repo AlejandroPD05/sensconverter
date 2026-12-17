@@ -44,7 +44,6 @@ export function NumberField({
     <div>
       <div className="field-label">
         <label htmlFor={inputId}>{label}</label>
-        {unit ? <span className="mono text-xs text-[var(--faint)]">{unit}</span> : null}
       </div>
       <div className="relative">
         <input

@@ -1,98 +1,73 @@
 ---
 name: SensConverter
-description: Conversor de sensibilidad con voz de ficha técnica.
-theme: Terrazzo (Hallmark, deal 3/3) · genre modern-minimal · posture restrained
+description: Conversor de sensibilidad con aspecto de instrumento de precisión.
+theme: Retícula (rediseño desde cero, diciembre de 2026)
 colorways:
-  black (por defecto):
-    paper: "oklch(14% 0.005 60)"
-    paper-2: "oklch(18.5% 0.006 60)"
-    paper-3: "oklch(26% 0.007 60)"
-    plate: "oklch(17% 0.005 60)"
-    ink: "oklch(96% 0.01 80)"
-    muted: "oklch(74% 0.012 80)"
-    rule: "oklch(33% 0.008 70)"
-    accent: "oklch(68% 0.14 40)"
-  off-white (claro):
-    paper: "oklch(96% 0.009 82)"
-    paper-2: "oklch(92% 0.012 82)"
-    paper-3: "oklch(87.5% 0.014 80)"
-    plate: "oklch(99.5% 0.003 82)"
-    ink: "oklch(16% 0.006 60)"
-    muted: "oklch(46% 0.01 60)"
-    rule: "oklch(81% 0.012 80)"
-    accent: "oklch(53% 0.15 38)"
+  dark (por defecto):
+    bg: "oklch(14.5% 0.012 258)"
+    surface: "oklch(18.5% 0.014 258)"
+    fg: "oklch(96.5% 0.006 258)"
+    muted: "oklch(74% 0.014 258)"
+    line: "oklch(27.5% 0.014 258)"
+    accent: "oklch(90% 0.19 127)"
+  light:
+    bg: "oklch(97.4% 0.004 100)"
+    surface: "oklch(99.6% 0.002 100)"
+    fg: "oklch(18% 0.014 258)"
+    muted: "oklch(44% 0.014 258)"
+    line: "oklch(90% 0.006 258)"
+    accent: "oklch(88% 0.19 127)"  # relleno; el texto de acento usa accent-fg oklch(45% 0.13 135)
 typography:
-  display: Syne 700
-  body: Onest 400/500
-  figures: JetBrains Mono 500
-radii: 0
+  display: Unbounded 500/600 (titulares y la cifra del resultado)
+  body: Instrument Sans 400/500/600
+  figures: Geist Mono 400/500
+radii: 8 / 12 / 18 / 26 px y pastilla (999px) en botones y chips
 ---
 
 # Design: SensConverter
 
-El sistema bloqueado. Cualquier rediseño o página nueva lo lee primero y las
-páginas lo comparten. Se cambia a propósito: este archivo es la regla.
+Este archivo es la regla. Cualquier página nueva o rediseño lo lee primero.
 
-## Sistema
+## Idea
 
-- Género: modern-minimal. Forma de la home: Stat-Led con hero Counter.
-- Tema: Terrazzo. Papel y tinta, un único óxido, reglas de 2 px y esquinas a 0.
-  Se lee como una ficha técnica: el juego, la constante, la medida.
-- Ejes: light/geometric-sans/warm · postura: restrained.
-- Sustituye al sistema índigo (aurora, cristal, pastillas). No reintroducir el
-  índigo de Tailwind, degradados, desenfoques ni la "hoja de retransmisión".
+Un instrumento de precisión, no una web de gaming. Fondo obsidiana, tinta
+fría y un único acento lima: el color de una mira. Poca información a la vista:
+la pregunta ("de qué juego a qué juego") y la respuesta (un número grande).
+Todo lo demás está plegado en "Ajustes avanzados".
 
-## Tokens
+## Reglas
 
-`src/app/tokens.css` (generado por Hallmark) es la fuente de los valores del
-tema y de las escalas de espacio, texto, duraciones y curvas.
-`src/app/globals.css` los traduce a los nombres del proyecto (`--bg`, `--fg`,
-`--accent`, `--line`…) y define el colorway negro en `[data-theme="dark"]`.
-Ningún componente usa colores sueltos: siempre `var(--…)`.
-
-- Negro por defecto; el claro es el off-white. El selector de la cabecera los
-  alterna (`sensconverter.theme.v1`).
-- El óxido (`--accent`) solo marca: el foco, la marca del dial, la cifra
-  destacada, el subrayado al pasar el ratón y la selección. Nunca un botón.
-- `.band` invierte los tokens: tinta con papel en claro, hueso con tinta en
-  negro. Una banda por página como máximo (en la home, la biblioteca).
-
-## Superficies
-
-- `.plate`: la única superficie que proyecta. Borde de 2 px de `--fg` y
-  sombra dura `14px 14px 0 var(--color-paper-3)`, sin desenfoque. La usan la
-  calculadora y la referencia global.
-- Dentro de una plate no hay otra caja con borde: el resultado
-  (`.result-surface`) es un paso de color (`--accent-soft`).
-- Tablas (`.data-table`): regla de 2 px arriba, filas separadas por 1 px,
-  constantes en mono, la fila bajo el ratón en `--accent-soft`.
-
-## Controles
-
-- Primario: relleno de tinta (`--fg`) con texto de papel, cuadrado, 48 px.
-- Secundario: contorno interior de 2 px del color del texto, mismo alto.
-- Ghost y enlaces: tinta con subrayado fino que pasa a óxido.
-- Inputs: cuadrados, 48 px, borde de 1 px de tinta y foco con anillo óxido.
-- Segmentados y pares de la mira: celdas cuadradas juntas; la activa en
-  tinta con texto de papel.
-- Badges: texto del estado con borde de 1 px del mismo color, sin punto.
-- Desactivado: cambia relleno, tinta y cursor, nunca solo la opacidad.
-
-## Tipografía
-
-- Syne 700 en titulares (`h1` a `h3`, `.hero-title`, `.display`), tracking
-  -0.025em, frases cortas en caja de oración.
-- Onest para todo el texto y las etiquetas, en caja normal y sin tracking.
-- JetBrains Mono solo para cifras y medidas (sensibilidades, cm/360, yaw).
-- Nada en mayúsculas forzadas, nada de etiquetas encima de los titulares.
+- Un solo acento. La lima se usa en rellenos (botón primario, marca, opción
+  elegida) con texto oscuro `--on-accent`. Como texto sobre fondo claro se usa
+  `--accent-fg`, que es más oscuro para cumplir contraste.
+- Unbounded solo en titulares y en la cifra del resultado. Las cifras y medidas
+  van en Geist Mono; el texto, en Instrument Sans.
+- Superficies: `.plate` (tarjeta principal, radio 26 px y sombra suave), fondo
+  `--bg-subtle` con retícula de puntos (`.calc-grid-bg`) para el panel de
+  resultado. Sin cristal, sin desenfoques, sin degradados de colores.
+- Etiquetas en mayúsculas pequeñas (`.label`, Geist Mono) para nombrar zonas.
+- La calculadora: entrada a la izquierda (juegos apilados con el botón de
+  intercambio entre ellos, sensibilidad y DPI), resultado a la derecha (cifra,
+  copiar, nota de precisión, anillo 3D y métricas). En móvil todo se apila.
+- La nota de precisión siempre dice cuánto se desvía el valor redondeado, en
+  µm o mm por vuelta. Es la promesa del producto: no esconder el redondeo.
 
 ## Movimiento
 
-- Carácter: quieto. Las cifras ruedan al cambiar, el dial gira 45° al elegir
-  un ejemplo y las páginas funden. Nada rota ni se repite solo.
-- Solo `transform` y `opacity`; con `prefers-reduced-motion` todo termina al
-  instante.
+- GSAP para todo lo que se mueve. `Reveal` (`src/components/motion/reveal.tsx`)
+  hace subir los bloques marcados con `data-reveal` al entrar en pantalla.
+- Lenis para el scroll suave (`smooth-scroll.tsx`), conducido por el ticker de
+  GSAP y sincronizado con ScrollTrigger. Las listas con scroll propio llevan
+  `data-lenis-prevent`.
+- El anillo de 360° (`aim-ring.tsx`) es Three.js: gira exactamente una vuelta
+  cada vez que cambia el resultado y debajo muestra los cm de esa vuelta.
+  Renderiza bajo demanda, sigue los colores del tema y se carga en diferido.
+  Sin WebGL muestra un anillo plano en CSS.
+- Las cifras del resultado ruedan (`RollingNumber`).
+- Con `prefers-reduced-motion` no hay Lenis, ni subida de bloques, ni giro: el
+  contenido aparece quieto.
 
-## Exports
+## Anti-referencias
 
-`src/app/tokens.css` en este proyecto. Bloques DTCG o shadcn bajo petición.
+El tema Terrazzo anterior (papel, óxido, esquinas a 0), el índigo con aurora y
+cristal, y cualquier estética de "web de gaming" con neones y degradados.

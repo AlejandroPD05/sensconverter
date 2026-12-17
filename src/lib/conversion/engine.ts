@@ -138,6 +138,12 @@ export interface ConversionSuccess {
   targetEdpi: number;
   sourceCm360: number;
   targetCm360: number;
+  /** cm/360 the game will really give once the value is rounded to what it accepts. */
+  targetCm360Rounded: number;
+  /** Signed difference, in millimetres per full turn, introduced by that rounding. */
+  roundingErrorMm: number;
+  /** Same difference relative to the exact result, in percent. */
+  roundingErrorPercent: number;
   sourceDegreesPerCount: number;
   targetDegreesPerCount: number;
   sourceFov?: number;
@@ -175,6 +181,43 @@ export function sensitivityForCm360(
   yaw: number,
 ): number {
   return (DEGREES_PER_TURN * CM_PER_INCH) / (dpi * cm360 * yaw);
+}
+
+/**
+ * Rounds to the precision a game accepts. Goes through the decimal string so
+ * values such as 0.125 do not drift to 0.12499999 on the way.
+ */
+export function roundToDecimals(value: number, decimals: number): number {
+  if (!Number.isFinite(value)) return Number.NaN;
+  return Number(value.toFixed(Math.max(0, Math.min(20, decimals))));
+}
+
+export interface RoundingReport {
+  rounded: number;
+  cm360Exact: number;
+  cm360Rounded: number;
+  errorMm: number;
+  errorPercent: number;
+}
+
+/** How far, in mm per 360°, rounding the sensitivity moves the real turn distance. */
+export function roundingReport(
+  dpi: number,
+  exactSensitivity: number,
+  yaw: number,
+  decimals: number,
+): RoundingReport {
+  const rounded = roundToDecimals(exactSensitivity, decimals);
+  const cm360Exact = cm360For(dpi, exactSensitivity, yaw);
+  const cm360Rounded = rounded > 0 ? cm360For(dpi, rounded, yaw) : Number.POSITIVE_INFINITY;
+  const errorCm = cm360Rounded - cm360Exact;
+  return {
+    rounded,
+    cm360Exact,
+    cm360Rounded,
+    errorMm: errorCm * 10,
+    errorPercent: (errorCm / cm360Exact) * 100,
+  };
 }
 
 export function edpiFor(dpi: number, sensitivity: number): number {
@@ -506,9 +549,19 @@ export function convertSensitivity(input: ConversionInput): ConversionOutcome {
 
   const sourceCm360 = cm360For(sourceDpi, sourceSensitivity, sourceGame.yaw);
   const targetCm360 = cm360For(targetDpi, targetSensitivity, targetGame.yaw);
-  const factor = Math.pow(10, targetGame.sensitivity.decimals);
-  const targetSensitivityRounded =
-    Math.round(targetSensitivity * factor) / factor;
+  const rounding = roundingReport(
+    targetDpi,
+    targetSensitivity,
+    targetGame.yaw,
+    targetGame.sensitivity.decimals,
+  );
+  const targetSensitivityRounded = rounding.rounded;
+
+  if (targetSensitivityRounded <= 0) {
+    warnings.push(
+      `Con la precisión que admite ${targetGame.shortName} (${targetGame.sensitivity.decimals} decimales) el resultado se redondea a 0. Sube el DPI de destino.`,
+    );
+  }
 
   return {
     ok: true,
@@ -524,6 +577,9 @@ export function convertSensitivity(input: ConversionInput): ConversionOutcome {
     targetEdpi: edpiFor(targetDpi, targetSensitivity),
     sourceCm360,
     targetCm360,
+    targetCm360Rounded: rounding.cm360Rounded,
+    roundingErrorMm: rounding.errorMm,
+    roundingErrorPercent: rounding.errorPercent,
     sourceDegreesPerCount: sourceSensitivity * sourceGame.yaw,
     targetDegreesPerCount: targetSensitivity * targetGame.yaw,
     sourceFov,

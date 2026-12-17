@@ -48,7 +48,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         </svg>
       </span>
       <span className="leading-none">
-        <span className="block text-[0.95rem] font-semibold tracking-[-0.01em] text-[var(--fg)]">
+        <span className="block font-[family-name:var(--font-display)] text-[0.95rem] font-semibold tracking-[-0.03em] text-[var(--fg)]">
           {brand.name}
         </span>
         {!compact ? (
@@ -70,7 +70,7 @@ export function SiteHeader() {
   return (
     <header className="site-header" style={{ viewTransitionName: "site-header" }}>
       <div className="site-container flex h-14 items-center justify-between gap-4">
-        <Brand />
+        <Brand compact />
 
         <nav
           aria-label="Navegación principal"
@@ -98,7 +98,7 @@ export function SiteHeader() {
               href={donation.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="nav-link hidden lg:inline-flex"
+              className="nav-link hidden xl:inline-flex"
             >
               <Coffee className="size-4 opacity-70" aria-hidden="true" />
               Apoyar
@@ -107,7 +107,7 @@ export function SiteHeader() {
           ) : null}
           <Link
             href="/my-sensitivities"
-            className="nav-link hidden lg:inline-flex"
+            className="nav-link hidden whitespace-nowrap xl:inline-flex"
             aria-current={isActive(pathname, "/my-sensitivities") ? "page" : undefined}
           >
             Mis sensibilidades
@@ -136,7 +136,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/my-sensitivities"
-            className="btn btn-ghost btn-sm btn-icon lg:hidden"
+            className="btn btn-ghost btn-sm btn-icon hidden md:inline-flex xl:hidden"
             aria-label="Mis sensibilidades"
           >
             <UserRound className="size-4" aria-hidden="true" />

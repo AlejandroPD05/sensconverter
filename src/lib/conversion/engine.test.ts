@@ -256,9 +256,9 @@ describe("métodos de conversión", () => {
 
   it("advierte de juegos experimentales", () => {
     const result = convertSensitivity({
-      sourceGameId: "r6-siege",
+      sourceGameId: "escape-from-tarkov",
       targetGameId: "cs2",
-      sourceSensitivity: 6,
+      sourceSensitivity: 0.5,
       sourceDpi: 800,
       method: "cm360",
     });

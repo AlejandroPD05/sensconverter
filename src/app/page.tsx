@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Calculator } from "@/components/calculator/calculator";
 import { GlobalConverter } from "@/components/global/global-converter";
-import { HeroScope } from "@/components/home/hero-scope";
+import { Reveal } from "@/components/motion/reveal";
 import { games } from "@/lib/games/registry";
 import { getProfile } from "@/lib/db/profiles";
 import { getCurrentUser } from "@/lib/backend/server";
 import { brand } from "@/lib/brand";
-import { formatMeasure } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Conversor de sensibilidad y cm/360",
@@ -38,35 +37,36 @@ export default async function HomePage({
   const pending = games.length - verified - experimental;
   const accountDeleted = first(params.cuenta) === "eliminada";
 
+  const convertible = verified + experimental;
+
   return (
     <div className="relative">
-      <section className="home-hero" aria-labelledby="hero-title">
-        <div className="site-container home-hero__grid">
-          <div>
-            <h1 id="hero-title" className="hero-title">
-              La misma mano,
-              <br />
-              otro juego.
-            </h1>
-            <p className="lead home-hero__lede">
-              Tu sensibilidad de un shooter a otro, medida en centímetros por giro.
-            </p>
-            <div className="home-hero__actions">
-              <Link href="#calculator" className="btn btn-primary">
-                Convertir ahora
-              </Link>
-              <Link href="/games" className="btn btn-secondary">
-                Ver los juegos
-              </Link>
+      <section className="relative overflow-hidden" aria-labelledby="hero-title">
+        <div
+          aria-hidden="true"
+          className="calc-grid-bg pointer-events-none absolute inset-x-0 top-0 h-[520px] [mask-image:radial-gradient(70%_80%_at_50%_0%,black,transparent)]"
+        />
+        <div className="site-container relative pb-6 pt-12 sm:pt-16">
+          <Reveal onLoad className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div>
+              <p data-reveal className="chip chip-accent mb-5 w-fit">
+                {convertible} shooters · cálculo exacto a 15 cifras
+              </p>
+              <h1 id="hero-title" data-reveal className="hero-title">
+                Tu puntería,
+                <br />
+                <span className="text-[var(--accent-fg)]">en cualquier juego.</span>
+              </h1>
             </div>
-          </div>
-          <div className="hidden sm:block">
-            <HeroScope />
-          </div>
+            <p data-reveal className="lead lg:max-w-[38ch] lg:pb-2">
+              Elige de dónde vienes y a dónde vas. Te damos el número exacto
+              y te decimos cuánto se desvía al redondearlo.
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      <section className="home-section home-section--tight" aria-label="Calculadora">
+      <section className="home-section--tight pt-2" aria-label="Calculadora">
         <div className="site-container">
           {accountDeleted ? (
             <p className="callout callout-success mb-6 text-sm" role="status">
@@ -74,7 +74,7 @@ export default async function HomePage({
               disponible sin registro.
             </p>
           ) : null}
-          <div id="calculator" className="scroll-mt-24">
+          <div id="calculator" className="scroll-mt-24 animate-fade-up">
             <Calculator
               canSave={Boolean(user)}
               initial={{
@@ -89,38 +89,45 @@ export default async function HomePage({
       </section>
 
       <section className="home-section scroll-mt-28" aria-labelledby="global-home-title">
-        <div className="site-container">
-          <div className="home-head">
-            <h2 id="global-home-title">Referencia global</h2>
+        <Reveal className="site-container">
+          <div className="home-head" data-reveal>
+            <div className="grid gap-3">
+              <span className="label">Todos a la vez</span>
+              <h2 id="global-home-title">Un giro, todos tus juegos.</h2>
+            </div>
             <div className="home-head__side">
-              <p className="lead">Parte de centímetros, no del número de un slider.</p>
+              <p className="lead max-w-[34ch]">Fija tus centímetros por vuelta y lee el valor de cada juego.</p>
               <Link href="/global" className="btn btn-ghost btn-sm">
-                Abrir herramienta completa
+                Herramienta completa
               </Link>
             </div>
           </div>
+          <div data-reveal>
           <GlobalConverter
             canSave={Boolean(user)}
             initialCm360={profile?.global_cm360 ?? undefined}
             initialDpi={profile?.default_dpi ?? undefined}
             variant="compact"
           />
-        </div>
+          </div>
+        </Reveal>
       </section>
 
       <section className="band" aria-labelledby="library-title">
-        <div className="site-container">
-          <div className="home-head">
-            <h2 id="library-title">Biblioteca</h2>
+        <Reveal className="site-container">
+          <div className="home-head" data-reveal>
+            <div className="grid gap-3">
+              <span className="label">Biblioteca</span>
+              <h2 id="library-title">Cada constante, con su fuente.</h2>
+            </div>
             <div className="home-head__side">
-              <span />
-              <Link href="/games" className="table-link">
-                Ver todos
+              <Link href="/games" className="btn btn-secondary btn-sm">
+                Ver los {games.length} juegos
               </Link>
             </div>
           </div>
 
-          <div className="figures">
+          <div className="figures" data-reveal>
             <div>
               <span className="figures__value is-signal">{verified}</span>
               <span className="figures__label">juegos verificados</span>
@@ -135,7 +142,7 @@ export default async function HomePage({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)]" data-reveal>
             <table className="data-table">
               <caption className="sr-only">
                 Juegos con constante de yaw documentada
@@ -151,14 +158,14 @@ export default async function HomePage({
                 </tr>
               </thead>
               <tbody>
-                {games.slice(0, 6).map((game) => {
+                {games.slice(0, 8).map((game) => {
                   const convertible =
                     Boolean(game.yaw) && game.verification !== "pending";
                   return (
                     <tr key={game.id}>
                       <td className="game-name">{game.shortName}</td>
                       <td className="mono">
-                        {game.yaw ? formatMeasure(game.yaw, 4) : "—"}
+                        {game.yaw ? Number(game.yaw.toPrecision(6)) : "—"}
                       </td>
                       <td>
                         <span
@@ -200,12 +207,12 @@ export default async function HomePage({
               </tbody>
             </table>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="home-section" aria-labelledby="method-title">
-        <div className="site-container">
-          <div className="method">
+        <Reveal className="site-container">
+          <div className="method rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end" data-reveal>
             <h2 id="method-title">¿De dónde salen estos números?</h2>
             <div className="method__body">
               <p className="lead text-[var(--muted)]">
@@ -218,12 +225,12 @@ export default async function HomePage({
                   Leer la metodología
                 </Link>
                 <span className="text-sm text-[var(--muted)]">
-                  Sin promesas de precisión perfecta
+                  Sin constantes inventadas
                 </span>
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

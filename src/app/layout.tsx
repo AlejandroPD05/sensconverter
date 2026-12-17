@@ -1,30 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import { ViewTransition } from "react";
-import { JetBrains_Mono, Onest, Syne } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Unbounded } from "next/font/google";
 import "./globals.css";
 import { SiteHeader, MobileNav } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { brand, siteUrl } from "@/lib/brand";
 import { DEFAULT_THEME, themeBootScript } from "@/lib/theme";
 
-// Terrazzo: Syne para los titulares, Onest para el texto y JetBrains Mono
-// solo para cifras y medidas. next/font las sirve desde el propio dominio.
-const syne = Syne({
-  variable: "--font-syne",
+// Retícula: Unbounded para titulares y la cifra del resultado, Instrument Sans
+// para el texto y Geist Mono para cifras y medidas. next/font las sirve desde
+// el propio dominio, así que la CSP no necesita orígenes externos.
+const unbounded = Unbounded({
+  variable: "--font-unbounded",
   subsets: ["latin"],
-  weight: ["700"],
+  weight: ["500", "600"],
 });
 
-const onest = Onest({
-  variable: "--font-onest",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-  weight: ["500"],
 });
 
 export const metadata: Metadata = {
@@ -60,7 +62,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#110f0d",
+  themeColor: "#0c0f14",
   colorScheme: "dark light",
 };
 
@@ -70,10 +72,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      data-scroll-behavior="smooth"
       data-theme={DEFAULT_THEME}
       suppressHydrationWarning
-      className={`${syne.variable} ${onest.variable} ${jetbrainsMono.variable} antialiased`}
+      className={`${unbounded.variable} ${instrumentSans.variable} ${geistMono.variable} antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
@@ -81,7 +82,7 @@ export default function RootLayout({
       <body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[var(--surface)] focus:shadow-md focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--fg)]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold"
         >
           Saltar al contenido
         </a>
@@ -91,6 +92,7 @@ export default function RootLayout({
         </main>
         <SiteFooter />
         <MobileNav />
+        <SmoothScroll />
       </body>
     </html>
   );

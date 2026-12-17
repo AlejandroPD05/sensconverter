@@ -28,7 +28,10 @@ test.describe("calculadora anónima", () => {
     const dpi = calculator.getByLabel("DPI del ratón", { exact: true });
 
     await dpi.fill("1600");
-    await expect(calculator.getByText("25.98 cm")).toHaveCount(2);
+    // cm/360 de origen y de destino, en las métricas del resultado.
+    await expect(
+      calculator.getByRole("definition").filter({ hasText: /^25\.98 cm$/ }),
+    ).toHaveCount(2);
     await expect(calculator.getByTestId("target-sensitivity")).toHaveText("0.314");
   });
 
@@ -71,6 +74,7 @@ test.describe("calculadora anónima", () => {
   test("calcula las miras de TF2 con focal length y no ofrece Viewspeed", async ({ page }) => {
     await page.goto("/?game=cs2&target=tf2");
     const calculator = page.getByTestId("calculator");
+    await calculator.getByText("Ajustes avanzados", { exact: true }).click();
 
     await expect(calculator.getByRole("radio", { name: /Viewspeed/i })).toBeDisabled();
     await calculator.getByText("Focal length (0%)", { exact: true }).click();
@@ -84,6 +88,7 @@ test.describe("calculadora anónima", () => {
   test("el FOV y la resolución se editan junto al DPI de cada juego", async ({ page }) => {
     await page.goto("/?game=cs2&target=tf2");
     const calculator = page.getByTestId("calculator");
+    await calculator.getByText("Ajustes avanzados", { exact: true }).click();
 
     // CS2 fija su FOV; TF2 lo deja cambiar entre 75 y 90.
     const fovFields = calculator.getByLabel("FOV · Horizontal 4:3", { exact: true });
@@ -95,6 +100,14 @@ test.describe("calculadora anónima", () => {
     await fovFields.nth(1).fill("75");
     // tan(10°) / tan(37.5°) / (20 / 75)
     await expect(calculator.getByTestId("scope-table")).toContainText("0.861727");
+  });
+
+  test("el resultado dice cuánto se desvía al redondear", async ({ page }) => {
+    await page.goto("/?game=cs2&target=valorant&sens=1&dpi=800");
+    const note = page.getByTestId("precision-note");
+    // Valorant admite 3 decimales: 0.314286 → 0.314, +473 µm por vuelta.
+    await expect(note).toContainText("+473 µm por vuelta");
+    await expect(note).toContainText("0.314286");
   });
 
   test("sin modelo de zoom no inventa valores de mira", async ({ page }) => {

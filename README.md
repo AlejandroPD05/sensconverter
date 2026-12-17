@@ -22,7 +22,8 @@ Conversor de sensibilidad de ratón entre juegos, con el **cm/360** como referen
 ## Stack
 
 - Next.js 16.4 (App Router, Turbopack) + React 19.3
-- TypeScript estricto + Tailwind CSS 4 con tokens CSS propios
+- TypeScript estricto + Tailwind CSS 4 con tokens CSS propios (sistema "Retícula", ver `DESIGN.md`)
+- GSAP + Lenis para el movimiento y el scroll suave; Three.js para el anillo de 360° (carga diferida)
 - Neon: Lakebase Postgres con RLS, Neon Auth (`@neon/auth`) y Data API (`@neon/postgrest-js`)
 - Zod para validación en servidor
 - Vitest para unitarias y Playwright para E2E
@@ -54,7 +55,7 @@ La calculadora y la biblioteca funcionan sin crear `.env.local`. Las páginas de
 | `npm start` | Sirve el build de producción |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest, 46 pruebas unitarias |
+| `npm test` | Vitest, 147 pruebas unitarias |
 | `npm run test:watch` | Vitest en modo watch |
 | `npm run test:e2e` | Playwright: escritorio, móvil y un servidor sin backend |
 
@@ -125,7 +126,8 @@ cm/360     = (360 × 2.54) / (DPI × sensibilidad × yaw)
 sensibilidad = (360 × 2.54) / (DPI × cm/360 × yaw)
 ```
 
-- El resultado se calcula con precisión completa y se redondea solo al mostrarlo o copiarlo, según los decimales que acepta el juego de destino.
+- El resultado se calcula en doble precisión y se redondea solo al mostrarlo o copiarlo, según los decimales que acepta el juego de destino. La calculadora muestra cuánto cambia el giro por ese redondeo (µm o mm por vuelta).
+- Las constantes que son un ángulo exacto se guardan sin redondear (0.0001 rad en Rainbow Six y Reflex, 0.00075 rad en Hunt, 1/60° en Diabotical).
 - FOV aware conserva el ángulo en el centro de la mira: `tan(FOV_destino/2) / tan(FOV_origen/2)`.
 - Distancia de monitor conserva una fracción del ancho de pantalla: `atan(p × tan(FOV_destino/2)) / atan(p × tan(FOV_origen/2))`.
 - Un mismo cm/360 no garantiza la misma sensación: FOV, zoom, ADS, recoil, aceleración y suavizado también influyen.
@@ -134,27 +136,54 @@ No se inventan constantes. Si un juego no tiene una fórmula documentada, perman
 
 ## Juegos soportados
 
-Verificados (9):
+Verificados (24): la constante sale del motor o la dan al menos dos fuentes independientes.
 
 | Juego | Yaw (°/count) |
 | --- | ---: |
 | Counter-Strike 2 | 0.022 |
-| VALORANT | 0.07 |
+| Counter-Strike 1.6 / Source / CS:GO | 0.022 |
+| Deadlock | 0.044 |
 | Apex Legends | 0.022 |
-| Overwatch 2 | 0.0066 |
-| Fortnite | 0.005555 |
-| Call of Duty: Warzone / MW2019+ | 0.0066 |
+| Titanfall 2 | 0.022 |
 | Team Fortress 2 | 0.022 |
-| Quake Champions | 0.022 |
+| Left 4 Dead 2 | 0.022 |
+| Insurgency (2014) / Day of Infamy | 0.022 |
+| VALORANT | 0.07 |
+| Overwatch 2 | 0.0066 |
 | Destiny 2 | 0.0066 |
+| Marvel Rivals | 0.0175 |
+| Call of Duty: Warzone / MW2019 → BO7 | 0.0066 |
+| Call of Duty 4 / MW2 (2009) / Black Ops I–III | 0.022 |
+| Fortnite | 0.005555 |
+| THE FINALS | 0.001 |
+| Halo Infinite | 0.0225 |
+| Quake Champions | 0.022 |
+| Quake Live / Quake III Arena | 0.022 |
+| DOOM Eternal / DOOM (2016) | 0.022 |
+| Diabotical | 0.016666667 |
+| Reflex Arena | 0.005729578 |
+| Rainbow Six Siege X | 0.005729578 |
+| Hunt: Showdown 1896 | 0.042971835 |
 
-Experimental (1):
+Experimentales (13): una sola fuente; la calculadora los convierte pero avisa.
 
-| Juego | Yaw (°/count) | Motivo |
-| --- | ---: | --- |
-| Rainbow Six Siege | 0.00572958 | Conversión disponible con advertencia explícita; la constante no tiene la misma solidez que las verificadas. |
+| Juego | Yaw (°/count) |
+| --- | ---: |
+| ARC Raiders | 0.001375 |
+| Insurgency: Sandstorm | 0.14 |
+| Ready or Not | 0.1750004 |
+| Squad | 0.1749825 |
+| Arena Breakout: Infinite | 0.102374 |
+| Delta Force | 0.01 |
+| FragPunk | 0.0499127 |
+| BATTALION: Legacy (1944) | 0.0175 |
+| Escape from Tarkov | 0.125 |
+| Rust | 0.1125 |
+| Halo: The Master Chief Collection | 0.0222222 |
+| Far Cry 5 / New Dawn / 6 | 0.022 |
+| Krunker | 0.13750955 |
 
-Pendientes, sin conversión (6): PUBG: Battlegrounds, Escape from Tarkov, THE FINALS, Battlefield 2042, Unreal Tournament y Halo Infinite.
+Pendientes, sin conversión (5): PUBG: Battlegrounds, Battlefield 6 / 2042, Splitgate, Paladins, Unreal Tournament. No siguen un modelo yaw lineal (curva exponencial, offset o yaw que depende del FOV) y no se devuelve un número.
 
 Las fuentes de cada constante están enlazadas en `/methodology`. Una actualización del juego puede invalidar una constante: comprueba siempre en el rango de práctica.
 
@@ -225,8 +254,8 @@ Comprobado en este repositorio:
 
 - `npm run lint`: sin errores.
 - `npm run typecheck`: sin errores.
-- `npm test`: 46 pruebas superadas.
+- `npm test`: 147 pruebas superadas (incluida la ida y vuelta sin perder una micra en cada juego).
 - `npm run build`: build de producción correcto.
-- `npm run test:e2e`: 50 superadas. Incluye cuenta, RLS entre usuarios, Chromium de escritorio, Pixel 7 y la app sin backend.
+- `npm run test:e2e`: 52 superadas. Incluye cuenta, RLS entre usuarios, Chromium de escritorio, Pixel 7 y la app sin backend.
 
 Las pruebas autenticadas se omiten si no hay Neon configurado o usuario de prueba; las omitidas no cuentan como aprobadas.

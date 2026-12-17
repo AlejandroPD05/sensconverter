@@ -77,9 +77,13 @@ export interface GameDefinition {
   platforms: Array<"pc" | "console">;
   /** `yaw` means the linear yaw model documented in the methodology page. */
   inputModel: "yaw" | "unknown";
+  /** Engine or family, used to group the library (e.g. "Source", "Unreal Engine"). */
+  engine: string;
   /** Degrees of rotation per mouse count at sensitivity 1.0. */
   yaw?: number;
   yawSource?: YawSource;
+  /** Other public sources that give the same constant. */
+  crossCheck?: YawSource[];
   capabilities: ConversionCapability[];
   sensitivity: GameSensitivityConfig;
   fov?: GameFovConfig;

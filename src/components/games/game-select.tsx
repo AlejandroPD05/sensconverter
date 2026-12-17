@@ -48,7 +48,7 @@ export function GameSelect({
     const available = games.filter((game) => game.id !== excludeId);
     if (!normalized) return available;
     return available.filter((game) =>
-      [game.name, game.shortName, game.developer, game.id]
+      [game.name, game.shortName, game.developer, game.engine, game.id]
         .join(" ")
         .toLowerCase()
         .includes(normalized),
@@ -132,21 +132,21 @@ export function GameSelect({
         <span id={labelId}>{label}</span>
         {selected ? (
           <span className="mono text-xs font-normal tracking-normal text-[var(--faint)]">
-            yaw {selected.yaw}
+            yaw {selected.yaw ? Number(selected.yaw.toPrecision(6)) : "—"}
           </span>
         ) : null}
       </div>
       <button
         ref={triggerRef}
         type="button"
-        className="flex w-full items-center gap-3 border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2.5 text-left transition-colors hover:border-[var(--faint)] rounded-lg"
+        className="flex min-h-[56px] w-full items-center gap-3 rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-2 text-left transition-colors hover:border-[var(--fg-soft)]"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-labelledby={labelId}
         onClick={() => (open ? closeSelect(false) : openSelect())}
       >
-        <span className="mono grid size-8 shrink-0 place-items-center border border-[var(--line)] bg-[var(--surface-muted)] text-xs font-semibold tracking-wide text-[var(--fg-soft)] rounded-lg">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent)] font-[family-name:var(--font-display)] text-[0.7rem] font-semibold tracking-tight text-[var(--on-accent)]">
           {selected ? initials(selected.shortName) : "—"}
         </span>
         <span className="min-w-0 flex-1">
@@ -168,7 +168,7 @@ export function GameSelect({
       </button>
 
       {open ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-50 overflow-hidden border border-[var(--line)] bg-[var(--surface)] rounded-lg">
+        <div className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 min-w-[260px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-[var(--surface-raised)] shadow-[var(--shadow-md)]">
           <div className="flex items-center gap-2 border-b border-[var(--line)] px-2.5 py-2">
             <Search className="size-4 shrink-0 text-[var(--faint)]" aria-hidden="true" />
             <input
@@ -194,11 +194,12 @@ export function GameSelect({
           </div>
 
           <ul
+            data-lenis-prevent
             ref={listRef}
             id={listId}
             role="listbox"
             aria-label={label}
-            className="max-h-72 overflow-y-auto overscroll-contain py-1"
+            className="max-h-80 overflow-y-auto overscroll-contain p-1"
           >
             {filtered.length === 0 ? (
               <li className="px-3 py-6 text-center text-sm text-[var(--muted)]">
@@ -216,7 +217,7 @@ export function GameSelect({
                       aria-selected={isSelected}
                       data-index={index}
                       className={cn(
-                        "flex w-full items-center gap-3 px-2.5 py-2 text-left transition-colors",
+                        "flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors",
                         index === activeIndex
                           ? "bg-[var(--surface-muted)]"
                           : "hover:bg-[var(--surface-muted)]",
@@ -224,7 +225,7 @@ export function GameSelect({
                       onPointerMove={() => setActiveIndex(index)}
                       onClick={() => selectGame(game)}
                     >
-                      <span className="mono grid size-7 shrink-0 place-items-center border border-[var(--line)] bg-[var(--surface-muted)] text-xs font-semibold text-[var(--fg-soft)] rounded-lg">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-[8px] border border-[var(--line)] bg-[var(--bg)] font-[family-name:var(--font-display)] text-[0.625rem] font-semibold text-[var(--fg-soft)]">
                         {initials(game.shortName)}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -240,7 +241,7 @@ export function GameSelect({
                       </span>
                       {isSelected ? (
                         <Check
-                          className="size-4 shrink-0 text-[var(--accent)]"
+                          className="size-4 shrink-0 text-[var(--accent-fg)]"
                           aria-hidden="true"
                         />
                       ) : null}
